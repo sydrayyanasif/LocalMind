@@ -1,0 +1,118 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>LocalMind · Research workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px "Segoe UI",sans-serif;color:#222c39;background:#fafaf8;display:grid;grid-template-columns:295px 1fr;height:100dvh}button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:9px 12px;border-radius:9px;font-weight:550}button:hover{background:#e5e9e6}button:disabled{opacity:.55;cursor:wait}aside{background:#f0f2ef;border-right:1px solid #dfe3de;padding:23px 18px;display:flex;flex-direction:column;min-height:0}.brand{display:flex;align-items:center;font-weight:700;letter-spacing:-1px;font-size:23px;gap:10px;margin:0 4px 30px}.logo{width:36px;height:36px;background:#185749;color:white;border-radius:11px;padding:6px}small,.muted{font-size:12px;color:#627169}#drop{background:#fafbf9;border:1px dashed #9eafa6;display:grid;place-items:center;padding:20px 4px;gap:6px;color:#155c49}#drop:hover,#drop.over{background:#dfeee6}.row,header,footer{display:flex;align-items:center;gap:8px}.row{justify-content:space-between}.legend{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:700;color:#627169;margin:25px 0 12px}#files{overflow:auto;flex:1}#files label{display:flex;align-items:center;gap:8px;padding:11px 3px;cursor:pointer}input{accent-color:#185749}#files span{min-width:0;overflow-wrap:anywhere;flex:1}#files small{display:block;margin-top:4px}aside footer{border-top:1px solid #d7dcd6;padding-top:18px}main{display:flex;flex-direction:column;min-width:0;min-height:0}header{padding:15px 26px;border-bottom:1px solid #e7e7e4;background:white}header b{margin-right:auto}#thread{overflow:auto;flex:1;padding:28px 6%}#welcome{text-align:center;max-width:680px;margin:clamp(15px,8vh,95px) auto 0}h1{font:normal clamp(32px,4vw,52px) Georgia;letter-spacing:-1.7px;margin:18px 0 10px}p{line-height:1.65;margin:6px 0 16px;white-space:pre-wrap;overflow-wrap:anywhere}#welcome p{color:#63716f;font-size:16px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}.cards button{display:grid;gap:10px;text-align:left;background:white;border:1px solid #dedfdb;padding:17px}.cards button:hover{border-color:#185749}.cards small{line-height:1.5;font-weight:400}.symbol{font-size:24px;color:#17664f}#panel{width:min(820px,92%);margin:0 auto 18px}#composer{border:1px solid #d3dad5;background:white;border-radius:19px;box-shadow:0 6px 24px #2448390b;padding:13px}textarea{width:100%;border:0;resize:none;padding:5px;outline:none;font-size:16px}#composer:focus-within{border-color:#568e7c}select{border:none;font:inherit;background:#edf3f0;padding:8px;border-radius:8px}#send{background:#185749;color:white;padding:10px 18px}#status{display:block;text-align:center;padding:10px;overflow-wrap:anywhere}.turn{max-width:780px;margin:0 auto 30px}.question{background:#e7efe9;border-radius:15px 15px 2px 15px;padding:12px 16px;width:fit-content;margin-left:auto;max-width:90%}.answer{font-size:16px}details{border:1px solid #dee3de;background:white;padding:12px;border-radius:10px;margin:6px 0;overflow-wrap:anywhere}summary{color:#185749;cursor:pointer;font-weight:600}.cite{color:#185749;padding:2px 4px;background:#e2efe7}#toggle{display:none}#notice{white-space:pre-wrap;color:#a04622;max-height:100px;overflow:auto;font-size:13px}#notice:not(:empty){margin-top:10px}
+@media(max-width:760px){body{display:block}aside{display:none;position:fixed;inset:60px 0 0;z-index:2}aside.open{display:flex}main{height:100dvh}#toggle{display:block}header{padding:10px 6px;gap:1px}header b{font-size:0}.cards{grid-template-columns:1fr;gap:7px;margin-top:16px}.cards button{display:flex;align-items:center;padding:9px}.cards small{display:none}#welcome{margin:0}#thread{padding:15px}#panel{margin-bottom:3px}}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}.pair section{min-width:0;overflow-wrap:anywhere}.pair details{max-height:280px;overflow:auto}.pair b{display:block;margin:12px 0;color:#345748}
+#send{white-space:nowrap}
+#uploadState{overflow-wrap:anywhere}
+#uploadState:not(:empty){margin-top:10px}
+#notice{overflow-wrap:anywhere}
+@media(max-width:420px){
+ #composer .row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ #scope{grid-row:2;grid-column:1/-1;text-align:center}
+ #mode{max-width:100%}#send{padding:10px 12px}
+ header button{font-size:13px;padding:8px}
+}
+@media(max-height:730px){
+ #welcome{margin-top:0}
+ .cards{margin-top:15px}
+ #thread{padding-block:14px}
+ #panel{margin-bottom:0}
+}
+@media(max-height:520px){
+ aside{overflow:auto}#files{flex:none}
+}
+</style>
+<aside id="side"><div class="brand"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>LocalMind</div>
+<button id="drop"><span class="symbol">＋</span>Add documents<small>Drop PDF, Word, PowerPoint or Excel</small></button>
+<input hidden id="pick" type=file multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx">
+<small id="uploadState" role="status"></small><div id="notice" role="alert"></div>
+<div class="row"><div class="legend" id="count">Sources</div><button id="all">Select all</button></div>
+<div id="files"></div><footer><small>Local session · 100 MB per file<br>Stop the server to clear the library.</small></footer></aside>
+<main><header><button id="toggle">☰ Sources</button><b>Research workspace</b><button id="save">↓ Export chat</button><button id="clear">＋ New chat</button></header>
+<div id="thread"><section id="welcome">
+<svg width="96" height="76" viewBox="0 0 96 76"><g stroke="#235e50" stroke-width="1.6"><rect x="18" y="14" width="40" height="50" rx="6" fill="#dceae2" transform="rotate(-14 38 39)"/><rect x="35" y="9" width="40" height="54" rx="6" fill="white" transform="rotate(8 55 36)"/><path d="M45 22l21 3m-22 5 20 3m-21 5 14 2"/><circle cx="67" cy="49" r="12" fill="#dceae2"/><path d="M76 58l11 11" stroke-width="4"/></g></svg>
+<h1>Explore your documents</h1><p>Add your files, then ask a question or choose a starting point.</p>
+<div class="cards"><button data-mode="summary"><span class="symbol">≡</span>Summarize<small>Get key points from sampled excerpts.</small></button><button data-mode="compare"><span class="symbol">⇄</span>Compare files<small>Explore differences between two sources.</small></button><button data-mode="search"><span class="symbol">⌕</span>Find evidence<small>Read matching passages directly.</small></button></div></section></div>
+<div id="panel"><div id="composer"><textarea id="q" rows="2" aria-label="Question" placeholder="Ask about your documents…"></textarea><div class="row"><select id="mode" aria-label="Research mode"><option value="ask">Ask</option><option value="summary">Summarize excerpts</option><option value="compare">Compare two</option><option value="search">Find evidence</option></select><small id="scope"></small><button id="send">Send ↑</button></div></div><small id="status" role="status">Qwen2.5 3B · Local processing</small></div></main>
+<script>
+const $=id=>document.getElementById(id),el=(tag,text='',cls='')=>{let x=document.createElement(tag);x.className=cls;x.textContent=text;return x}
+let docs=[],selected=new Set(),busy=false,historyList=[]
+async function api(path,data={},file=null){
+ const r=await fetch('/'+path,{method:'POST',headers:{'X-Session':'SESSION_KEY','X-Name':file?encodeURIComponent(file.name):''},body:file||JSON.stringify(data)})
+ const v=await r.json();if(!r.ok)throw Error(v.error);return v
+}
+function wait(v,s){busy=v;$('status').textContent=s;for(let b of document.querySelectorAll('button,input,select'))if(b.id!='toggle')b.disabled=v}
+function render(){
+ $('scope').textContent=selected.size+' selected';$('count').textContent='Sources · '+docs.length
+ $('files').replaceChildren();$('all').textContent=selected.size===docs.length&&docs.length?'Clear':'Select all'
+ if(!docs.length)$('files').append(el('small','Your library is empty.'))
+ for(const d of docs){
+  const l=el('label'),c=el('input'),s=el('span',d.name),x=el('button','×')
+  c.type='checkbox';c.checked=selected.has(d.name);c.onchange=()=>{c.checked?selected.add(d.name):selected.delete(d.name);render()}
+  s.append(el('small',d.count+(d.count===1?' passage':' passages')+' · '+(d.hybrid?'Hybrid':'Keyword')))
+  x.title='Remove '+d.name;x.onclick=async e=>{e.preventDefault();wait(true,'Removing…');try{docs=await api('remove',{name:d.name});selected.delete(d.name);render()}catch(err){$('notice').textContent=err.message}finally{wait(false,'Existing chat excerpts remain until New chat.')}}
+  l.append(c,s,x);$('files').append(l)
+ }
+}
+async function add(files){
+ if(busy||!files.length)return
+ $('notice').textContent=''
+ for(const f of files){
+  $('uploadState').textContent='Indexing '+f.name+'...';wait(true,'Indexing '+f.name+'…')
+  try{if(!/\.(pdf|docx?|pptx?|xlsx?)$/i.test(f.name)||f.size>104857600)throw Error('Unsupported file or over 100 MB')
+   docs=await api('upload',{},f);selected.add(f.name);render()
+  }catch(e){$('notice').textContent+=f.name+' — '+e.message+'\n'}
+ }
+ $('uploadState').textContent='';wait(false,docs.length+' files in library · Check citations against the originals.')
+ $('side').classList.toggle('open',Boolean($('notice').textContent))
+}
+$('drop').onclick=()=>$('pick').click()
+$('pick').onchange=e=>{add([...e.target.files]);e.target.value=''}
+document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
+document.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');add([...e.dataTransfer.files])}
+document.ondragleave=()=>$('drop').classList.remove('over')
+$('all').onclick=()=>{selected=new Set(selected.size===docs.length?[]:docs.map(d=>d.name));render()}
+$('toggle').onclick=()=>$('side').classList.toggle('open')
+const starters={summary:'What are the main points?',compare:'What are the key differences and similarities?'}
+function preset(m){
+ $('mode').value=m;if(!$('q').value.trim()||Object.values(starters).includes($('q').value))$('q').value=starters[m]||''
+ $('q').focus()
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>preset(b.dataset.mode))
+$('mode').onchange=e=>preset(e.target.value)
+function turn(q,v,mode){
+ $('welcome').hidden=true
+ let box=el('article','','turn'),a=el('p','','answer')
+ box.append(el('p',q,'question'),el('b','LocalMind'),a)
+ if(mode==='summary')box.append(el('small','Sampled '+v.hits.length+' passages from '+selected.size+' selected files.'))
+ const details=v.hits.map(([name,body],i)=>{let d=el('details');d.open=v.answer==='Matching passages';d.append(el('summary','['+(i+1)+'] '+name),el('p',body));return d})
+ for(const part of v.answer.split(/(\[\d+\])/)){
+  let d=details[Number(part.slice(1,-1))-1]
+  if(/^\[\d+\]$/.test(part)&&d){let b=el('button',part,'cite');b.onclick=()=>{d.open=true;d.scrollIntoView({block:'nearest'})};a.append(b)}else a.append(part)
+ }
+ if(mode==='compare'&&details.length){
+ const pair=el('div','','pair'),cols=new Map()
+ v.hits.forEach(([label],i)=>{let name=label.split(' / ')[0]
+ if(!cols.has(name)){const col=el('section');col.append(el('b',name));cols.set(name,col);pair.append(col);details[i].open=true}
+ cols.get(name).append(details[i])})
+ box.append(pair)
+}else{if(details.length&&!a.querySelector('.cite'))details[0].open=true;box.append(...details)}$('thread').append(box);box.scrollIntoView({block:'start'})
+ historyList.push([q,v.answer,...v.hits.map(([n,b],i)=>'['+(i+1)+'] '+n+'\n'+b)].join('\n\n'))
+}
+async function ask(){
+ let q=$('q').value.trim(),mode=$('mode').value
+ if(busy)return
+ if(!selected.size){$('side').classList.add('open');$('status').textContent='Add or select a source first.';if(!docs.length)$('pick').click();return}
+ if(!q){$('q').focus();return}
+ if(q.length>1500){$('status').textContent='Shorten your question to 1,500 characters or fewer.';return}
+ wait(true,mode==='search'?'Finding evidence…':'Reading sources and generating an answer…')
+ try{let v=await api('ask',{q,mode,names:[...selected]});turn(q,v,mode);if($('q').value.trim()===q)$('q').value='';wait(false,'Each question uses the selected sources. Verify important claims.')}
+ catch(e){wait(false,e.message)}
+}
+$('send').onclick=ask;$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}}
+$('clear').onclick=()=>{document.querySelectorAll('.turn').forEach(t=>t.remove());$('welcome').hidden=false;historyList=[];$('q').value='';preset('ask')}
+$('save').onclick=()=>{if(!historyList.length){$('status').textContent='Ask a question before exporting.';return}
+ let a=el('a');a.download='LocalMind.txt';a.href=URL.createObjectURL(new Blob([historyList.join('\n\n———\n\n')],{type:'text/plain'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+api('library').then(v=>{docs=v;selected=new Set(v.map(d=>d.name));render()}).catch(()=>wait(false,'Connection lost. Restart LocalMind.'))
+</script></html>
