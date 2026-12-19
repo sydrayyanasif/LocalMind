@@ -1,17 +1,37 @@
-﻿import json, sys, subprocess, tempfile
+import json, os, shutil, sys, subprocess, tempfile
 from pathlib import Path
 
 LEGACY = {".doc":".docx", ".xls":".xlsx", ".ppt":".pptx"}
 SUPPORTED = {".pdf", *LEGACY, *LEGACY.values()}
 
+def office_command():
+    for name in ("soffice", "libreoffice"):
+        command = shutil.which(name)
+        if command:
+            return command
+    for root in ("ProgramFiles", "ProgramFiles(x86)"):
+        if os.environ.get(root):
+            path = Path(os.environ[root]) / "LibreOffice/program/soffice.exe"
+            if path.is_file():
+                return str(path)
+    mac = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
+    if mac.is_file():
+        return str(mac)
+    raise FileNotFoundError("Install LibreOffice to import legacy formats")
+
+
 def extract(p):
     ext = p.suffix.lower()
     if ext in LEGACY:
         with tempfile.TemporaryDirectory() as temp:
-            dest = Path(temp)/("converted"+LEGACY[ext])
-            subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-File",
-                            str(Path(__file__).with_name("convert.ps1")),str(p),str(dest)],
+            dest = Path(temp) / p.with_suffix(LEGACY[ext]).name
+            profile = (Path(temp).resolve() / "profile").as_uri()
+            subprocess.run([office_command(), f"-env:UserInstallation={profile}",
+                            "--headless", "--convert-to", LEGACY[ext][1:],
+                            "--outdir", temp, str(p.resolve())],
                            check=True, timeout=60, capture_output=True)
+            if not dest.is_file():
+                raise ValueError("LibreOffice did not produce a converted file")
             yield from extract(dest)
     elif ext == ".pdf":
         from pypdf import PdfReader

@@ -8,3 +8,8 @@ docs/*
 LocalMind.log
 docs/
 lm-upload-*/
+*.sqlite3*
+*.db
+node_modules/
+dist/
+Open-Codex.cmd

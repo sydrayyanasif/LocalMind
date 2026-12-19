@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-import json, re, sys, urllib.request
+import json, os, re, sys, urllib.request
 from pathlib import Path
 from collections import Counter
 from math import log
 
 ROOT = Path(__file__).resolve().parent
-MODEL = "qwen2.5:3b"
+MODEL = os.getenv("LOCALMIND_MODEL", "").strip() or "qwen2.5:1.5b"
 
 STOP_WORDS = frozenset("""
     a an and are as at be been by can could did do does for from had has have
@@ -18,7 +18,44 @@ def terms(s):
     return Counter(w for w in re.findall(r"\w+", s.casefold()) if w not in STOP_WORDS)
 
 
+SECTION = re.compile(
+    r"(?:(?:professional|work|relevant|employment|career) )?(?:experience|history)|"
+    r"(?:technical |core )?skills|(?:selected |academic |personal )?projects|"
+    r"education|certifications|(?:professional )?summary|awards|publications",
+    re.I,
+)
+DATE = r"(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+|\d{1,2}/)?(?:19|20)\d{2}"
+DATE_RANGE = re.compile(rf"\b{DATE}\s*(?:[-–—]|to)\s*(?:{DATE}|present|current|now)\b", re.I)
+
+
+def sections(body):
+    """Keep dated entries and their bullets together before applying overlap."""
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    headings = [bool(SECTION.fullmatch(line.rstrip(":"))) for line in lines]
+    if not any(headings):
+        yield "", body
+        return
+    section, block = "", []
+    for line, heading in zip(lines, headings):
+        dated = (len(line) <= 240 and not line.startswith(("•", "-", "*", "▪"))
+                 and DATE_RANGE.search(line))
+        if heading or dated:
+            if block and (heading or block != [section]):
+                yield section, " ".join(block)
+                block = []
+            if heading:
+                section = line
+        block.append(line)
+    if block:
+        yield section, " ".join(block)
+
+
 def passages(body):
+    for _, block in sections(body):
+        yield from windows(block)
+
+
+def windows(body):
     """Fit full passages in the generation prompt, including unbroken text."""
     text = " ".join(body.split())
     start = 0
@@ -40,13 +77,13 @@ def passages(body):
 import subprocess, logging, threading, queue
 from reader import SUPPORTED, LEGACY
 
-bundled = Path.home()/".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"
-PYTHON = str(bundled) if bundled.exists() else sys.executable
+PYTHON = sys.executable
 
 def index(paths):
     rows, notes = [], []
     total = 0
     for p in map(Path,paths):
+        before = len(rows)
         try:
             if p.suffix.lower() not in SUPPORTED:
                 notes.append(f"{p.name}: unsupported file type")
@@ -58,7 +95,7 @@ def index(paths):
                     stdin=subprocess.DEVNULL,capture_output=True,timeout=90,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
             if run.returncode:
                 logging.error("Reader failed: %s",run.stderr[-500:])
-                reason = "Check desktop Office or save in the newer format." if p.suffix.lower() in LEGACY else "Check for corruption, password protection or oversized content."
+                reason = "Install LibreOffice or save in the newer format." if p.suffix.lower() in LEGACY else "Check for corruption, password protection or oversized content."
                 notes.append(f"{p.name}: cannot read. {reason}")
                 continue
             parts = json.loads(run.stdout)
@@ -69,21 +106,27 @@ def index(paths):
             if total+size > 5000000 or len(rows)+len(parts)>50000:
                 notes.append(f"{p.name}: selection too large. Try fewer files.")
                 continue
-            total += size
             for label,body in parts:
                 extra = Counter()
                 if p.suffix.lower() in {".xlsx", ".xls"}:
                     # Include the sheet title without treating row numbers as data.
                     extra = terms(label.rpartition(" row ")[0])
-                for piece in passages(body):
-                    rows.append((f"{p.name} / {label}",piece,terms(piece) + extra))
+                blocks = sections(body) if p.suffix.lower() in {".pdf",".doc",".docx"} else [("",body)]
+                for section,block in blocks:
+                    location = f"{p.name} / {label}" + (f" / {section}" if section else "")
+                    for piece in windows(block):
+                        rows.append((location,piece,terms(piece) + extra))
+                        if len(rows)>50000:
+                            raise ValueError("Too many passages")
+            total += size
             notes.append(f"{p.name}: ready")
         except Exception as e:
+            del rows[before:]
             logging.exception("Import failed")
             notes.append(f"{p.name}: import failed ({type(e).__name__})")
     return rows,notes
 
-def search(question, rows):
+def search(question, rows, limit=4):
     avg = sum(c.total() for _,_,c in rows) / max(len(rows),1) or 1
     weights = {w: log((len(rows)+1)/(0.5+sum(w in c for _,_,c in rows))) for w in terms(question)}
     ranked = []
@@ -92,7 +135,7 @@ def search(question, rows):
         score = sum(idf*c[w]*2.5/(c[w]+k) for w,idf in weights.items())
         if score:
             ranked.append((score,name,body))
-    return [(n,b) for _,n,b in sorted(ranked, reverse=True)[:4]]
+    return [(n,b) for _,n,b in sorted(ranked, reverse=True)[:limit]]
 
 def answer(q, rows, offline=False):
     hits = search(q, rows)

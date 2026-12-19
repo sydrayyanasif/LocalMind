@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalMind · Research workspace</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/workspace.css">
+</head><body>
+<aside id="side">
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 18 3 33 10 18 17Z M3 16l15 7 15-7 M3 22l15 7 15-7 M3 28l15 7 15-7"/></svg>LocalMind<span>2.0</span><button id="closeSide" aria-label="Close sidebar">×</button></div>
+<button id="clear"><i data-icon="plus"></i>New chat</button>
+<div class="row section"><b id="count">Sources</b><button id="all">Select all</button></div>
+<button id="drop"><i data-icon="upload"></i> Add documents</button>
+<input hidden id="pick" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx">
+<small id="uploadState" role="status"></small><div id="notice" role="alert"></div>
+<div id="files"></div>
+<div class="section"><b>Recent chats</b></div><div id="chats"></div>
+<footer><i data-icon="disk"></i><div>Saved on this device<small>Documents and chat history</small></div></footer>
+</aside>
+<main>
+<header><button id="toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button><strong>Research workspace</strong><button id="provider" class="badge" aria-haspopup="dialog">Local ▾</button><button id="save" title="Export chat"><i data-icon="save"></i><span>Export chat</span></button><button id="theme" title="Toggle light or dark theme" aria-label="Toggle theme"><i data-icon="moon"></i></button></header>
+<dialog id="settings" aria-labelledby="providerTitle">
+<form id="providerForm" autocomplete="off">
+<h2 id="providerTitle">Answer model</h2>
+<label for="model">Choose a provider and model</label>
+<select id="model">
+<option value="local">Local · Ollama · MODEL_NAME</option>
+<option value="openai/gpt-oss-20b">Groq · GPT-OSS 20B</option>
+<option value="openai/gpt-oss-120b">Groq · GPT-OSS 120B</option>
+</select>
+<div id="cloudSettings" hidden>
+<p>Groq receives your question, selected passages, source names and recent Groq follow-ups. Usage may cost money. Find evidence stays local.</p>
+<label for="groqKey">Groq API key</label>
+<input type="password" id="groqKey" autocomplete="off" placeholder="Paste key or use GROQ_API_KEY" maxlength="512">
+<small>Held in this tab until you reload or return to Local. This check sends only your key to Groq.</small>
+<label><input id="fallback" type="checkbox" checked> Try local Ollama if Groq fails</label>
+<label><input id="consent" type="checkbox"> Allow sending these prompts to Groq</label>
+</div>
+<p id="providerError" role="alert"></p>
+<div class="row"><button type="button" id="cancelSettings">Cancel</button><button id="applyProvider">Use local</button></div>
+</form>
+</dialog>
+<div id="thread"><section id="welcome">
+<div id="art" aria-hidden="true">
+<svg width="186" height="114" viewBox="0 0 186 114" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6">
+<circle cx="91" cy="57" r="54" fill="var(--tint)" stroke="none"/>
+<path d="M12 96H174M36 102H152" stroke-dasharray="2 5"/>
+<g transform="rotate(-12 80 85)"><rect x="52" y="21" width="61" height="70" rx="5" fill="var(--paper)"/><path d="M61 34h30m-30 7h36m-36 7h28m-28 7h40"/></g>
+<path d="M78 25Q78 19 84 19H120L136 35V86Q136 92 130 92H84Q78 92 78 86Z" fill="var(--paper)"/>
+<path d="M120 19V35H136M89 33h19M89 42h35M89 50h22M89 58h29M89 66h22M89 74h14"/>
+<circle cx="123" cy="69" r="20" fill="var(--tint)" stroke-width="3"/><path d="M138 84L152 98" stroke-width="7" stroke-linecap="round"/>
+<path d="M111 65h23m-23 8h16" stroke-width="3"/>
+<path d="M33 24v14M26 31h14m111 11v11m-5-5h10" stroke-linecap="round"/></svg></div>
+<h1>Ask your <em>documents.</em></h1>
+<p id="intro">Add sources to explore ideas, compare files and check the evidence.</p>
+<button id="primary"><i data-icon="upload"></i> Upload documents</button>
+<small id="formats">PDF · Word · PowerPoint · Excel &nbsp; / &nbsp; 100 MB per file</small>
+<div class="cards">
+<button data-mode="summary"><i data-icon="lines"></i><strong>Summarize</strong><small>Pull out key points</small></button>
+<button data-mode="compare"><i data-icon="split"></i><strong>Compare files</strong><small>Review two side by side</small></button>
+<button data-mode="search"><i data-icon="search"></i><strong>Find evidence</strong><small>Jump to relevant passages</small></button>
+</div></section></div>
+<div id="panel"><div id="composer"><textarea id="q" rows="2" aria-label="Question" placeholder="Ask a question about your sources…"></textarea>
+<div class="row"><select id="mode" aria-label="Research mode"><option value="ask">Ask</option><option value="summary">Summarize</option><option value="compare">Compare two</option><option value="search">Find evidence</option></select>
+<small id="scope"></small><button id="send" title="Send question" aria-label="Send question"><i data-icon="arrow"></i></button></div></div>
+<small id="status" role="status">Local processing · Check answers against the cited passages.</small></div>
+</main>
+<script src="/workspace.js"></script></body></html>

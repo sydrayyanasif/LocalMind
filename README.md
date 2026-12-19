@@ -1,32 +1,64 @@
-# LocalMind
+# LocalMind 2.0
+
+LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. Add Ollama for semantic retrieval and generated answers. No account or paid API is required.
 
 Local document research with Ollama. On Windows double-click Start.cmd. Both python app.py and python studio.py open the same browser workspace. Keep the console open. If the browser does not open, copy the local address from the console. Stop with Ctrl+C. The older Tk interface is available explicitly with python app.py --desktop.
 
 ## First use on a new computer
 
-Use Python 3.10+ with pip, install Ollama, and run
+Use Python 3.11 or newer with pip. From the project directory on Windows, run
 
-    python -m pip install -r requirements.txt
-    ollama pull qwen2.5:3b
+    python -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\Start.cmd
+
+On Linux or macOS, run
+
+    python3 -m venv .venv
+    .venv/bin/python -m pip install -r requirements.txt
+    .venv/bin/python app.py
+
+Import a text-based PDF and try **Find evidence**. Keyword search works without model downloads. Document extraction runs in the same Python environment as the app.
+
+### Optional local AI
+
+Install and start [Ollama](https://github.com/ollama/ollama), then download the two models before importing documents for semantic search.
+
+    ollama pull qwen2.5:1.5b
     ollama pull all-minilm
-    python app.py
 
-The reader prefers the local Codex Python runtime when present. For tests install reportlab in the reader interpreter and run python -m unittest.
+The previous 3B default has changed. To keep using an existing local model, set the environment variable before launch. For example, in PowerShell run `$env:LOCALMIND_MODEL = "qwen2.5:3b"` then `.\Start.cmd`. The badge shows the configured model. Check the license of any alternative model. Changing the answer model leaves the existing MiniLM index intact. For keyword-only imports, remove and reimport the originals after installing MiniLM to enable embeddings for eligible files.
+
+### Optional Groq answers in the browser
+
+Start LocalMind, click **Local ▾** in the header, then choose **Groq · GPT-OSS 20B** or **120B**. Paste a Groq key in the masked field, review the disclosure, tick the consent box and select **Verify and use Groq**. Verification checks the [Groq model list](https://console.groq.com/docs/models). If you already set `GROQ_API_KEY` before starting the app, leave the field empty.
+
+The browser starts in Local mode on every page load. A pasted key stays in tab memory and travels to the loopback server for verification and Groq requests. LocalMind does not write it to the library, logs or exported chats. Switch back to Local or reload to clear it. An environment variable remains available to the server until you unset it and restart. Use a trusted browser and computer.
+
+**Cloud privacy** — Ask, Summarize and Compare can send questions, source labels including filenames, retrieved excerpts and up to three consecutive relevant Groq chat turns to Groq. This can include sensitive text or the entire contents of short documents. Usage is subject to your Groq account limits and pricing. Extraction, search and embeddings stay on this computer. Find evidence never calls Groq. Groq works with keyword retrieval alone if Ollama is absent. The classic Tk window stays local.
+
+The answer shows the model and total tokens when Groq reports usage. The optional Ollama fallback retries failed generation locally and marks the result. A retry cannot undo a request already sent to Groq.
 
 ## Research workflow
 
 Drop trusted PDFs, Word, PowerPoint or Excel files into the library. Select sources with the checkboxes. Ask uses BM25 and local embeddings, with keyword fallback for files over 400 passages or if embeddings are unavailable. Find evidence returns passages without generating answers. Compare two displays excerpts side by side. Summaries sample up to six passages, including at least one per selected source. Select up to six files per summary. Questions are limited to 1,500 characters. These modes do not exhaustively audit large documents. Check generated claims and citations. Scans need OCR. Excel uses cached values and assumes the first populated row holds headers.
 
-Each question is independent. Export chat before refreshing or closing your tab. New chat clears displayed turns. Removing a source does not erase past answers. The server holds extracted text and vectors in memory until stopped. Temporary files are written under the project during import. Abrupt termination may leave temporary folders. Logs may include file names. The web server listens on loopback only. Use on a trusted computer.
+Ask streams answers from the selected provider and can refer to the last three consecutive Ask turns with the same source selection. Start a new chat to reset context. Ranking combines keywords and semantic similarity with query coverage, phrase and number matches. Click a numbered citation to expand the extracted passage. Highlighted terms overlap the question or answer. They do not establish that the answer is correct.
+
+## Persistence and privacy
+
+Extracted passages, vectors and chat history are saved in an unencrypted SQLite database at %USERPROFILE%\Documents\LocalMindData\library.sqlite3 on Windows and ~/.localmind/library.sqlite3 on other systems. Choose another folder by setting LOCALMIND_DATA before launching. Avoid cloud-synced folders for private material. Use one running instance at a time. Keep this folder out of public repositories and shared archives. Documents uploaded to the previous session-only version need to be added again.
+
+New chat keeps previous conversations under Recent chats. Removing a source deletes its index but keeps the excerpts in saved conversations. Delete those conversations separately using the delete button. Original files are never modified. Temporary uploads are written under the project during import. Abrupt termination may leave temporary folders. Logs may include file names. The server listens on loopback only. Use on a trusted computer.
 
 ## Checks
 
-Run python -m unittest for offline checks. For the browser test, make the Node playwright package available, install Edge and the test reader dependencies, and start Ollama with both models installed. Run python check_ui.py. On Windows this starts Start.cmd in managed mode, tests a temporary session in headless Edge, verifies the exported chat, and stops the server. Use --quick to check only startup, layout and drafts.
-
-[Sample result from the browser test](preview.png) shows the Compare files view. To see it, upload two files, select both, choose Compare files and press Send. A fresh workspace starts with an empty library.
+See [Contributing](CONTRIBUTING.md) for offline tests and optional browser checks.
 
 ## Limits
 
-100 MB per file, 90 seconds per extraction, 3 million extracted characters per document, 5 million characters and 50,000 passages per library. Legacy DOC, PPT and XLS need installed desktop Office and permission to run convert.ps1 on Windows. Close PowerPoint before importing PPT. If conversion fails save a modern copy.
+100 MB per file, 90 seconds per extraction, 3 million extracted characters per document, 5 million characters and 50,000 passages per library. Legacy DOC, PPT and XLS require [LibreOffice](https://www.libreoffice.org/). Install it in the standard location or put soffice on PATH. Conversion uses a temporary profile and a 60-second timeout. If conversion fails, save a modern copy.
 
-MIT license applies to the project. Model licenses apply separately.
+## Licensing
+
+The [MIT license](LICENSE) covers LocalMind. External software and model weights are installed separately under their upstream licenses. The defaults use Apache 2.0 weights for [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) and [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). The source archive does not distribute models, training datasets, Python packages or LibreOffice.
