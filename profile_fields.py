@@ -1,13 +1,13 @@
 """Resolve short resume questions against the correct sections."""
 from pathlib import Path
 import re
-from experience import SPAN
+from experience import SPAN, month_index, duration
 
 COUNTRIES = Path(__file__).with_name("countries.txt").read_text(encoding="utf-8-sig").splitlines()
 COUNTRIES.extend(["USA","U.S.A.","UK","UAE","South Korea","Vietnam","Turkey"])
 COUNTRY = re.compile(r"(?<!\w)(?:"+"|".join(map(re.escape, sorted(COUNTRIES,key=len,reverse=True)))+r")(?!\w)",re.I)
 LOCATION = re.compile(r"\b(?:where (?:does |do |is )?(?:he|she|they|i|the candidate|the applicant) (?:live|lives|reside|stay|based|located)|(?:his |her |their |my )?(?:home address|residence|location|country)(?: of residence)?)$")
-PROJECT = re.compile(r"(?:(?:list|show|tell|me|about|all|my|the|his|her|their|please|what|are|is|which|these|candidate|s|describe|give) )*(?:live )?projects?(?: (?:list|details|in this resume|has he done|has she done))?")
+PROJECT = re.compile(r"(?:(?:list|show|tell|me|about|all|my|the|his|her|their|please|what|are|is|which|these|candidate|s|describe|give) )*(?:live )?projects?(?: (?:list|details|in this resume|has he done|has she done|did (?:he|she|they|the candidate) (?:build|create|complete|work on)))?")
 SECTION = re.compile(r"\bprojects?\b",re.I)
 
 
@@ -15,6 +15,10 @@ def field_answer(question, groups, search=False):
     q = " ".join(re.findall(r"\w+",question.casefold()))
     if not groups:
         return None
+    if re.fullmatch(r"(?:(?:what|is|was|the|his|her|their|my|candidate|s|current|annual|monthly) )*(?:salary|ctc|pay|compensation)", q):
+        if not any(re.search(r"\b(?:salary|salaries|ctc|pay|paid|compensation|package|lpa|wages?|stipend|earnings|income|remuneration)\b", body, re.I)
+                   for rows, _ in groups for _, body, _ in rows):
+            return dict(answer="I couldn't find salary information in the selected documents.", hits=[])
     project = PROJECT.fullmatch(q)
     short = re.sub(r"^(?:(?:no|okay|ok|just|please|tell|me|about|what|is|the|only|which|show|give) )+", "", q)
     location = LOCATION.fullmatch(short) or re.fullmatch(r"(?:what|which) country (?:does|do) (?:he|she|they) live in",q)
@@ -30,7 +34,7 @@ def field_answer(question, groups, search=False):
         if project:
             sections = [r for r in rows if SECTION.search(r[0].split(" / ")[-1])]
             if not sections:
-                sections = [r for r in rows if SECTION.search(r[1])]
+                sections = [r for r in rows if re.match(r"^(?:personal |academic |live )?projects?\b", r[1], re.I)]
             for label,body,_ in sections:
                 if len(hits)>=10:
                     break
@@ -75,4 +79,61 @@ def field_answer(question, groups, search=False):
                    "I couldn't verify a country from the selected contact details." if location else
                    "No explicit age or labeled birth date found. Education and job dates cannot establish age.")
         return dict(answer=message,hits=[])
-    return dict(answer="Matching passages" if search else "\n".join(lines),hits=hits)
+    result = dict(answer="Matching passages" if search else "\n".join(lines),hits=hits)
+    if project:
+        result["project_focus"] = None
+    return result
+
+
+ORDINAL = {"first":0, "second":1, "third":2, "fourth":3, "fifth":4, "last":-1}
+
+
+def project_question(question, rows, previous):
+    """Resolve references in the displayed order, reading evidence from the current file."""
+    q = " ".join(question.casefold().strip(" ?.!").split())
+    lookup = re.fullmatch(r"which projects? (?:used|uses|use|involved|mentions?) ([\w+#.-]+)", q)
+    if not lookup and "project_focus" not in previous:
+        return None
+    listing = field_answer("projects", [(rows, [])])
+    hits = listing["hits"]
+    if not hits:
+        return None
+    if lookup:
+        term = lookup[1]
+        matches = [(label, body) for label, body, _ in rows
+                   if (SECTION.search(label.split(" / ")[-1]) or (label, body) in hits)
+                   and re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", body, re.I)]
+        if not matches:
+            return dict(answer=f"I couldn't find a mention of {term} in the project entries.", hits=[])
+        return dict(answer="\n".join(f"{body} [{i}]" for i, (_, body) in enumerate(matches, 1)), hits=matches)
+
+    ordinal = re.search(r"\b(first|second|third|fourth|fifth|last) (?:one|project)\b", q)
+    if not ordinal and not re.search(r"\b(it|that one|this one|that project|this project)\b", q):
+        return None
+    index = ORDINAL[ordinal[1]] if ordinal else previous["project_focus"]
+    if index is None:
+        if len(hits) != 1:
+            return dict(answer="Which project do you mean? Give its title or position in the list.", hits=[])
+        index = 0
+    if index >= len(hits):
+        return dict(answer=f"I found only {len(hits)} project entries in the list.", hits=[])
+    label, body = hits[index]
+    topic = None
+    if re.search(r"\b(how long|duration|how many months)\b", q):
+        topic = "duration"
+    elif re.search(r"\b(technolog(?:y|ies)|tech stack|tools|frameworks|languages)\b", q):
+        topic = "tools"
+    elif re.fullmatch(r"(?:(?:what about|how about|and|describe|explain) )?(?:the )?(?:first|second|third|fourth|fifth|last) (?:one|project)", q):
+        topic = "details" if q.startswith(("describe", "explain")) else previous.get("project_topic", "details")
+    if not topic:
+        return None
+    answer = body + " [1]"
+    if topic == "duration":
+        span = SPAN.search(body)
+        title = listing["answer"].splitlines()[index].rsplit(" [", 1)[0]
+        if span and span[2][-1].isdigit() and month_index(span[2]) >= month_index(span[1]):
+            count = month_index(span[2]) - month_index(span[1]) + 1
+            answer = f"{title} spanned {duration(count)} ({span[1]} to {span[2]}, counting both months) [1]."
+        else:
+            answer = f"I couldn't verify a completed date range for {title} [1]."
+    return dict(answer=answer, hits=[(label, body)], project_focus=index, project_topic=topic)

@@ -52,12 +52,30 @@ def experience_answer(question, rows, today=None):
             lines.append(f"{start} to {end}{suffix} [{hits.index((label,body))+1}]")
     if not hits:
         return None
-    totals = [f"About {duration(len(all_months))} across the dated roles"]
+    months_only = bool(re.search(r"\bmonths?\b", q))
+    def format_total(count):
+        if months_only:
+            return f"{count} month" + ("s" if count != 1 else "")
+        return duration(count)
+    totals = [f"About {format_total(len(all_months))} across the dated roles"]
     if len(regular)!=len(all_months):
-        totals = [f"About {duration(len(all_months))} including internships",
-                  f"{duration(len(regular))} excluding internships"]
+        totals = [f"{format_total(len(all_months))} including internships",
+                  f"{format_total(len(regular))} excluding internships"]
         if "without" in q or "excluding" in q or "full time" in q:
             totals.reverse()
+        totals[0] = "About " + totals[0]
     answer = " and ".join(totals)+f" as of {today:%d %B %Y}.\n\n"+"\n".join(lines)
     answer += "\n\nCalendar-month estimate. Each listed month counts once, including partial months. Exact days are unknown."
-    return dict(answer=answer,hits=hits)
+    return dict(answer=answer,hits=hits,experience_unit="months" if months_only else "years")
+
+
+def followup_experience(question, previous, rows):
+    unit = previous.get("experience_unit")
+    if unit not in ("months", "years"):
+        return None
+    text = " ".join(re.findall(r"\w+", question.lower()))
+    match = re.fullmatch(r"(?:(?:and|what about|how about|now|only|just) )*(including|excluding|with|without) (?:the )?(?:internships?|them|it)(?: in (months|years))?", text)
+    if not match:
+        return None
+    direction = "excluding" if match[1] in ("excluding", "without") else "including"
+    return experience_answer(f"{match[2] or unit} of experience {direction} internships", rows)

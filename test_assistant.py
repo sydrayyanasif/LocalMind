@@ -51,6 +51,16 @@ class LocalAssistantTests(unittest.TestCase):
             self.assertEqual(result["hits"],[row[:2]])
 
     @patch("studio.ollama",return_value={"response":"ok"})
+    def test_possessive_followup(self, model):
+        row = ("cv / PROJECTS", "Atlas weather dashboard", {})
+        previous = dict(q="What was built?", answer="Atlas [1]", names=["cv"], mode="mind", hits=[row[:2]])
+        with patch.dict(studio.docs, {"cv": ([row], [])}), patch("studio.query", return_value={"hits": []}):
+            request = dict(q="What was its purpose?", names=["cv"])
+            self.assertEqual(studio.assistant(request, [previous], [], None)["hits"], [row[:2]])
+            model.return_value = {"response": "Unsupported [1]"}
+            self.assertNotIn("[1]", studio.assistant(request, [], [], None)["answer"])
+
+    @patch("studio.ollama",return_value={"response":"ok"})
     def test_note_ranking(self,model):
         notes=[{"body":"Unrelated "+str(i)} for i in range(8)]+[{"body":"My favorite flower is jasmine"}]
         studio.assistant(dict(q="Favorite flower?",names=[]),[],notes,None)
