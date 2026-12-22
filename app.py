@@ -75,9 +75,41 @@ def windows(body):
 
 
 import subprocess, logging, threading, queue
-from reader import SUPPORTED, LEGACY
+from reader import SUPPORTED, LEGACY, PACKAGES, MISSING_LIBRARY, PASSWORD_REQUIRED, TEXT_LIMIT
 
 PYTHON = sys.executable
+PROJECT_PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def run_reader(path):
+    """Retry only dependency failures in the project's environment."""
+    def run(executable):
+        return subprocess.run([str(executable), str(ROOT / "reader.py"), str(path.resolve())],
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=90,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    result = run(PYTHON)
+    if (result.returncode == MISSING_LIBRARY and Path(PYTHON) != PROJECT_PYTHON
+            and PROJECT_PYTHON.is_file()):
+        try:
+            return run(PROJECT_PYTHON)
+        except OSError:
+            logging.warning("Cannot start project Python for document import")
+    return result
+
+
+def reader_error(ext, code):
+    if code == MISSING_LIBRARY:
+        package = PACKAGES[LEGACY.get(ext, ext)]
+        return (f"The {package} reader or a dependency is missing. "
+                "Install requirements.txt in the LocalMind environment and restart the app.")
+    if code == PASSWORD_REQUIRED:
+        return "This PDF needs a password. Upload an unlocked copy."
+    if code == TEXT_LIMIT:
+        return "The document exceeds 3 million characters or 30,000 sections. Split it into smaller files."
+    if ext in LEGACY:
+        return "Check LibreOffice is installed or save the file in the newer format."
+    return "Check that the file opens normally and matches its extension."
 
 def index(paths):
     rows, notes = [], []
@@ -91,11 +123,10 @@ def index(paths):
             if p.stat().st_size > 100*1024**2:
                 notes.append(f"{p.name}: exceeds 100 MB")
                 continue
-            run = subprocess.run([PYTHON,str(ROOT/"reader.py"),str(p.resolve())],
-                    stdin=subprocess.DEVNULL,capture_output=True,timeout=90,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            run = run_reader(p)
             if run.returncode:
-                logging.error("Reader failed: %s",run.stderr[-500:])
-                reason = "Install LibreOffice or save in the newer format." if p.suffix.lower() in LEGACY else "Check for corruption, password protection or oversized content."
+                logging.error("Reader failed for %s (exit %s): %s", p.suffix.lower(), run.returncode, run.stderr[-500:])
+                reason = reader_error(p.suffix.lower(), run.returncode)
                 notes.append(f"{p.name}: cannot read. {reason}")
                 continue
             parts = json.loads(run.stdout)
@@ -120,6 +151,9 @@ def index(paths):
                             raise ValueError("Too many passages")
             total += size
             notes.append(f"{p.name}: ready")
+        except subprocess.TimeoutExpired:
+            del rows[before:]
+            notes.append(f"{p.name}: reading took over 90 seconds. Try a smaller file.")
         except Exception as e:
             del rows[before:]
             logging.exception("Import failed")

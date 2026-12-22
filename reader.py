@@ -3,6 +3,15 @@ from pathlib import Path
 
 LEGACY = {".doc":".docx", ".xls":".xlsx", ".ppt":".pptx"}
 SUPPORTED = {".pdf", *LEGACY, *LEGACY.values()}
+MISSING_LIBRARY = 20
+PASSWORD_REQUIRED = 21
+TEXT_LIMIT = 22
+PACKAGES = {".pdf": "pypdf", ".docx": "python-docx", ".pptx": "python-pptx", ".xlsx": "openpyxl"}
+
+
+class PasswordRequired(Exception):
+    pass
+
 
 def office_command():
     for name in ("soffice", "libreoffice"):
@@ -35,7 +44,10 @@ def extract(p):
             yield from extract(dest)
     elif ext == ".pdf":
         from pypdf import PdfReader
-        for i,page in enumerate(PdfReader(p).pages,1):
+        pdf = PdfReader(p)
+        if pdf.is_encrypted and not pdf.decrypt(""):
+            raise PasswordRequired
+        for i,page in enumerate(pdf.pages,1):
             yield f"page {i}", page.extract_text() or ""
     elif ext == ".docx":
         from docx import Document
@@ -75,13 +87,23 @@ def extract(p):
     else:
         raise ValueError("Unsupported file")
 
-if __name__ == "__main__":
+def main():
     sections = []
     size = 0
     for label,body in extract(Path(sys.argv[1])):
         if body.strip():
             size += len(body)
             if size > 3000000 or len(sections)>=30000:
-                sys.exit("Document too large")
+                sys.exit(TEXT_LIMIT)
             sections.append((label,body))
     print(json.dumps(sections,ensure_ascii=True))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except ImportError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(MISSING_LIBRARY)
+    except PasswordRequired:
+        sys.exit(PASSWORD_REQUIRED)
