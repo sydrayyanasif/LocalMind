@@ -1,4 +1,4 @@
-# LocalMind 2.0
+# LocalMind 3.0
 
 LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. Add Ollama for semantic retrieval and generated answers. No account or paid API is required.
 
@@ -27,7 +27,7 @@ Install and start [Ollama](https://github.com/ollama/ollama), then download the 
     ollama pull qwen2.5:1.5b
     ollama pull all-minilm
 
-The previous 3B default has changed. To keep using an existing local model, set the environment variable before launch. For example, in PowerShell run `$env:LOCALMIND_MODEL = "qwen2.5:3b"` then `.\Start.cmd`. The badge shows the configured model. Check the license of any alternative model. Changing the answer model leaves the existing MiniLM index intact. For keyword-only imports, remove and reimport the originals after installing MiniLM to enable embeddings for eligible files.
+When the 1.5B default is missing at launch, LocalMind can use an installed qwen2.5:3b. To keep using an existing local model, set the environment variable before launch. For example, in PowerShell run `$env:LOCALMIND_MODEL = "qwen2.5:3b"` then `.\Start.cmd`. The model dialog shows the configured model. Check the license of any alternative model. Changing the answer model leaves the existing MiniLM index intact. For keyword-only imports, remove and reimport the originals after installing MiniLM to enable embeddings for eligible files.
 
 ### Optional Groq answers in the browser
 
@@ -38,6 +38,14 @@ The browser starts in Local mode on every page load. A pasted key stays in tab m
 **Cloud privacy** — Ask, Summarize and Compare can send questions, source labels including filenames, retrieved excerpts and up to three consecutive relevant Groq chat turns to Groq. This can include sensitive text or the entire contents of short documents. Usage is subject to your Groq account limits and pricing. Extraction, search and embeddings stay on this computer. Find evidence never calls Groq. Groq works with keyword retrieval alone if Ollama is absent. The classic Tk window stays local.
 
 The answer shows the model and total tokens when Groq reports usage. The optional Ollama fallback retries failed generation locally and marks the result. A retry cannot undo a request already sent to Groq.
+
+## Local assistant
+
+Chat with no files to brainstorm, practice an interview or plan a project. Select sources to include relevant passages. Local assistant uses Ollama only and can use general knowledge. Choose Ask sources for document-only answers.
+
+Type "Remember that I prefer short answers" and review the note before pressing Save. Open Memory to add, edit, disable or forget notes. Up to five notes are matched by word overlap with recency as a tie-breaker. The assistant also uses up to three recent assistant turns with the same source selection. Disabling memory stops note lookup. A previous message may still contain remembered details. Start a new chat to reset recent context.
+
+The assistant cannot run commands, control applications or access arbitrary files. Notes are stored unencrypted alongside chats. Delete notes and conversations separately.
 
 ## Research workflow
 
@@ -61,4 +69,4 @@ See [Contributing](CONTRIBUTING.md) for offline tests and optional browser check
 
 ## Licensing
 
-The [MIT license](LICENSE) covers LocalMind. External software and model weights are installed separately under their upstream licenses. The defaults use Apache 2.0 weights for [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) and [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). The source archive does not distribute models, training datasets, Python packages or LibreOffice.
+The [MIT license](LICENSE) covers LocalMind. External software and model weights are installed separately under their upstream licenses. The default configuration uses the weights for [Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b) and [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). The source archive does not distribute models, training datasets, Python packages or LibreOffice.

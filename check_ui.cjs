@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs')
 ;(async()=>{
- const b=await chromium.launch({headless:true,downloadsPath:process.cwd()})
+ const b=await chromium.launch({channel:process.env.LOCALMIND_BROWSER||undefined,headless:true,downloadsPath:process.cwd()})
  try{
  const p=await b.newPage({viewport:{width:1280,height:760}})
  const errors=[]
@@ -49,6 +49,31 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
    let overflow=await p.evaluate(()=>[document.body.scrollWidth-innerWidth,document.body.scrollHeight-innerHeight,document.querySelector('#composer').scrollWidth-document.querySelector('#composer').clientWidth])
    console.log('Layout',width,overflow);assert.deepEqual(overflow,[0,0,0])
    if(width===320) await snap('mobile')
+ }
+ if(!process.argv.includes('--quick')){
+   await p.selectOption('#mode','mind')
+   await p.fill('#q','Remember that my pet turtle is called Juniper.')
+   await p.click('#send')
+   await p.waitForSelector('#memoryPanel')
+   assert.equal(await p.inputValue('#noteBody'),'my pet turtle is called Juniper.')
+   await snap('memory')
+   await p.click('#storeNote')
+   await p.waitForSelector('#notes article')
+   await p.click('#closeMem')
+   await p.reload()
+   await p.waitForFunction(()=>document.querySelector('#noteCount').innerText==='1')
+   await p.fill('#q','What is my pet turtle called?')
+   await p.click('#send')
+   await p.waitForSelector('.turn .answer',{timeout:160000})
+   console.log('Memory answer',await p.innerText('.answer'))
+   assert.match(await p.innerText('.answer'),/Juniper/i)
+   await p.waitForSelector('#send:enabled')
+   await p.click('#memoryOpen')
+   await p.click('#notes button:last-child')
+   await p.waitForFunction(()=>document.querySelector('#noteCount').innerText==='0')
+   await p.click('#closeMem')
+   await p.click('#chats .recent button:last-child')
+   await p.waitForFunction(()=>!document.querySelector('.turn'))
  }
  await p.fill('#q','How long is a loan?')
  await p.click('[data-mode=search]')
@@ -109,6 +134,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
  await p.click('[data-mode=summary]')
  const summary=await submit(null,'summary')
  assert.equal(await summary.locator('details').count(),2)
+ await p.waitForSelector('#send:enabled')
  await p.setInputFiles('#pick',{name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('test')})
  await p.waitForFunction(()=>document.querySelector('#notice').innerText.includes('Unsupported'))
  assert.equal(await p.locator('#files label').count(),4)

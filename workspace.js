@@ -68,6 +68,7 @@ $('providerForm').onsubmit=async e=>{
       controls.forEach(control=>control.disabled=false)
     }
     provider=next
+    if($('mode').value==='mind')preset('ask')
     $('provider').textContent=model.endsWith('-20b')?'Groq 20B ▾':'Groq 120B ▾'
     statusText('Groq connected · Retrieved excerpts will be sent to Groq.')
   }
@@ -95,11 +96,11 @@ function wait(value,s){
   }
 }
 function render(){
-  $('scope').textContent=selected.size+' selected'
+  modeInfo()
   $('count').textContent='Sources · '+docs.length
   $('files').replaceChildren()
   $('all').textContent=selected.size===docs.length&&docs.length?'Clear':'Select all'
-  $('intro').textContent=docs.length?'Choose a task or ask a question about the selected sources.':'Add sources to explore ideas, compare files and check the evidence.'
+
   $('primary').hidden=$('formats').hidden=!!docs.length
   if(!docs.length)$('files').append(el('small','No documents yet'))
   for(const d of docs){
@@ -151,10 +152,18 @@ document.ondragleave=()=>$('drop').classList.remove('over')
 $('all').onclick=()=>{selected=new Set(selected.size===docs.length?[]:docs.map(d=>d.name));render()}
 
 const starters={summary:'What are the main points?',compare:'What are the key differences and similarities?'}
+function modeInfo(){
+  const mind=$('mode').value==='mind'
+  $('scope').textContent=selected.size?selected.size+' selected':mind?'No files':'0 selected'
+  $('ideas').hidden=!mind
+  $('intro').textContent=mind?'Chat privately, plan a project or bring in your documents.':'Choose sources to find evidence, compare files or get a summary.'
+  $('q').placeholder=mind?'Ask anything, or follow up on our conversation...':$('mode').value==='search'?'Search for words or topics...':'Ask about your sources...'
+  $('provider').textContent=mind||!provider.model?'Local \u25be':provider.model.endsWith('-20b')?'Groq 20B \u25be':'Groq 120B \u25be'
+}
 function preset(m){
   $('mode').value=m
-  statusText(m==='search'?searchHint:'Answer model · '+(provider.model||'Local Ollama'))
-  $('q').placeholder=m==='search'?'Search for words or topics. Choose Ask for an AI answer.':'Ask a question about your sources...'
+  modeInfo()
+  statusText(m==='mind'?'Local only. Memory can be managed in the sidebar.':m==='search'?searchHint:'Answer model: '+(provider.model||'Local Ollama'))
   if(!$('q').value.trim()||Object.values(starters).includes($('q').value))$('q').value=starters[m]||''
   $('q').focus()
 }
@@ -186,8 +195,10 @@ function turn(v){
     }
     box.append(retry)
   }
+  if(v.names?.length)box.append(el('small','Selected for this reply: '+v.names.join(', ')))
   if(v.model)box.append(el('small',(v.provider==='groq'?'Groq':'Ollama')+' · '+v.model+
     (v.usage?.total_tokens?' · '+v.usage.total_tokens+' tokens':'')))
+  if(v.note_count)box.append(el('small','Local memory enabled · '+v.note_count+' notes in context'))
   if(v.warning)box.append(el('small',v.warning))
   if(v.citation_note)box.append(el('small',v.citation_note))
   if(mode==='summary')box.append(el('small','Summary based on '+hits.length+' sampled passages.'))
@@ -230,6 +241,11 @@ function turn(v){
     if(details.length&&!a.querySelector('.cite'))details[0].open=true
     box.append(...details)
   }
+  if(mode==='mind'){
+    const pin=el('button','Save a memory')
+    pin.onclick=()=>openMemory(q)
+    box.append(pin)
+  }
   $('thread').append(box)
   return box
 }
@@ -239,8 +255,9 @@ function reset(){
   turns=[]
   chat=null
   $('q').value=''
-  $('mode').value='ask'
+  $('mode').value='mind'
   $('q').placeholder='Ask a question about your sources…'
+  modeInfo()
   $('side').classList.remove('open')
   document.querySelectorAll('.recent').forEach(x=>x.classList.remove('active'))
   statusText('New chat · Your previous conversations are saved locally.')
@@ -263,6 +280,7 @@ async function chats(){
         chat=item.id
         row.classList.add('active')
         turns=data
+        $('mode').value=data.at(-1).mode
         selected=new Set(data.at(-1).names.filter(n=>docs.some(d=>d.name===n)))
         render()
         let last
@@ -289,7 +307,13 @@ async function chats(){
 async function ask(){
   const q=$('q').value.trim(),mode=$('mode').value
   if(busy)return
-  if(!selected.size){showSide();statusText('Add or select sources first.');if(!docs.length)$('pick').click();return}
+  const remember=mode==='mind' && q.match(/^(?:please\s+)?remember(?:\s+that|\s*:)?\s+(.+)$/is)
+  if(remember && !q.endsWith('?')){
+    openMemory(remember[1])
+    $('noteStatus').textContent='Review before saving.'
+    return
+  }
+  if(mode!=='mind'&&!selected.size){showSide();statusText('Add or select sources first.');if(!docs.length)$('pick').click();return}
   if(!q){$('q').focus();return}
   if(q.length>1500){statusText('Shorten your question to 1,500 characters or fewer.');return}
   wait(true,'Finding relevant passages…')
@@ -299,7 +323,7 @@ async function ask(){
   $('thread').append(pending)
   pending.scrollIntoView({block:'start'})
   try{
-    const options=mode==='search'?{}:provider
+    const options=mode==='mind'?{memory:$('useNotes').checked}:mode==='search'?{}:provider
     const r=await fetch('/ask',{method:'POST',headers,body:JSON.stringify({q,mode,names:[...selected],chat,...options})})
     if(!r.ok)throw Error('Refresh LocalMind and try again.')
     const reader=r.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -313,7 +337,8 @@ async function ask(){
         const msg=JSON.parse(line)
         if(msg.error)throw Error(msg.error)
         if(msg.reset){live.textContent='';statusText(msg.reset)}
-        if(msg.hits){live.textContent='';statusText('Generating from '+msg.hits.length+' passages…')}
+        if(msg.assistant){live.textContent='';statusText('Thinking locally with Ollama...')}
+        else if(msg.hits){live.textContent='';statusText('Generating from '+msg.hits.length+' passages…')}
         if(msg.token){
           const feed=$('thread'),near=feed.scrollHeight-feed.scrollTop-feed.clientHeight<75
           live.append(msg.token)
@@ -358,7 +383,59 @@ async function init(){
     selected=new Set(docs.map(d=>d.name))
     render()
     await chats()
+    await loadNotes()
     wait(false,'Local processing · Check answers against the cited passages.')
   }catch(e){wait(false,'Connection lost. Restart LocalMind.')}
 }
+let editId=null
+function editNote(body='',id=null){
+  editId=id
+  $('noteBody').value=body.slice(0,500)
+  $('storeNote').textContent=id?'Update':'Save'
+  $('cancelEdit').hidden=id===null
+  $('noteStatus').textContent=body.length>500?'Review the first 500 characters.':''
+}
+async function loadNotes(){
+  const notes=await api('notes')
+  $('noteCount').textContent=notes.length
+  $('notes').replaceChildren()
+  for(const note of notes){
+    const item=el('article'),edit=el('button','Edit'),remove=el('button','Forget')
+    edit.onclick=()=>{editNote(note.body,note.id);$('noteBody').focus()}
+    remove.onclick=async()=>{
+      if(!confirm('Forget this memory? Saved chats will remain.'))return
+      try{
+        await api('note-delete',{id:note.id})
+        if(editId===note.id)editNote()
+        await loadNotes()
+      }catch(err){$('noteStatus').textContent=err.message}
+    }
+    item.append(el('p',note.body),edit,remove)
+    $('notes').append(item)
+  }
+}
+function openMemory(body=''){
+  editNote(body)
+  $('memoryPanel').showModal()
+  $('noteBody').focus()
+  loadNotes().catch(e=>$('noteStatus').textContent=e.message)
+}
+$('memoryOpen').onclick=()=>openMemory()
+$('closeMem').onclick=()=>$('memoryPanel').close()
+$('cancelEdit').onclick=()=>editNote()
+$('storeNote').onclick=async()=>{
+  $('storeNote').disabled=true
+  try{
+    await api('note-save',{body:$('noteBody').value,id:editId})
+    if(/^(\s*please\s+)?\s*remember\b/i.test($('q').value))$('q').value=''
+    editNote()
+    await loadNotes()
+    $('noteStatus').textContent='Saved locally'
+  }catch(err){$('noteStatus').textContent=err.message}
+  finally{$('storeNote').disabled=false}
+}
+document.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{
+  if(!$('q').value.trim())$('q').value=b.dataset.idea
+  $('q').focus()
+})
 init()

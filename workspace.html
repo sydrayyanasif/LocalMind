@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalMind · Research workspace</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/workspace.css">
+<title>LocalMind · Personal workspace</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/workspace.css">
 </head><body>
 <aside id="side">
-<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 18 3 33 10 18 17Z M3 16l15 7 15-7 M3 22l15 7 15-7 M3 28l15 7 15-7"/></svg>LocalMind<span>2.0</span><button id="closeSide" aria-label="Close sidebar">×</button></div>
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 18 3 33 10 18 17Z M3 16l15 7 15-7 M3 22l15 7 15-7 M3 28l15 7 15-7"/></svg>LocalMind<span>3.0</span><button id="closeSide" aria-label="Close sidebar">×</button></div>
 <button id="clear"><i data-icon="plus"></i>New chat</button>
 <div class="row section"><b id="count">Sources</b><button id="all">Select all</button></div>
 <button id="drop"><i data-icon="upload"></i> Add documents</button>
@@ -11,10 +11,20 @@
 <small id="uploadState" role="status"></small><div id="notice" role="alert"></div>
 <div id="files"></div>
 <div class="section"><b>Recent chats</b></div><div id="chats"></div>
+<button id="memoryOpen"><i data-icon="disk"></i>Memory <span id="noteCount"></span></button>
 <footer><i data-icon="disk"></i><div>Saved on this device<small>Documents and chat history</small></div></footer>
 </aside>
+<dialog id="memoryPanel" aria-labelledby="memHeading">
+<div class="row"><h2 id="memHeading">Local memory</h2><button id="closeMem" aria-label="Close memory">&#215;</button></div>
+<p>Save your preferences, goals or project details. Only Local assistant reads these notes. They stay in the local database.</p>
+<label><input id="useNotes" type="checkbox" checked> Use memories in this tab</label>
+<textarea id="noteBody" rows="3" maxlength="500" placeholder="For example, I am learning Python. Use small examples." aria-label="Memory text"></textarea>
+<div class="row"><small id="noteStatus" role="status"></small><button id="cancelEdit" hidden>Cancel</button><button id="storeNote">Save</button></div>
+<div id="notes"></div>
+<small>Deleting a memory leaves previous chat messages intact. Start a new chat to clear recent context.</small>
+</dialog>
 <main>
-<header><button id="toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button><strong>Research workspace</strong><button id="provider" class="badge" aria-haspopup="dialog">Local ▾</button><button id="save" title="Export chat"><i data-icon="save"></i><span>Export chat</span></button><button id="theme" title="Toggle light or dark theme" aria-label="Toggle theme"><i data-icon="moon"></i></button></header>
+<header><button id="toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button><strong>Personal workspace</strong><button id="provider" class="badge" aria-haspopup="dialog">Local ▾</button><button id="save" title="Export chat"><i data-icon="save"></i><span>Export chat</span></button><button id="theme" title="Toggle light or dark theme" aria-label="Toggle theme"><i data-icon="moon"></i></button></header>
 <dialog id="settings" aria-labelledby="providerTitle">
 <form id="providerForm" autocomplete="off">
 <h2 id="providerTitle">Answer model</h2>
@@ -47,8 +57,9 @@
 <circle cx="123" cy="69" r="20" fill="var(--tint)" stroke-width="3"/><path d="M138 84L152 98" stroke-width="7" stroke-linecap="round"/>
 <path d="M111 65h23m-23 8h16" stroke-width="3"/>
 <path d="M33 24v14M26 31h14m111 11v11m-5-5h10" stroke-linecap="round"/></svg></div>
-<h1>Ask your <em>documents.</em></h1>
+<h1>How can I <em>help?</em></h1>
 <p id="intro">Add sources to explore ideas, compare files and check the evidence.</p>
+<div id="ideas"><button data-idea="Help me plan my day. Ask about my priorities first.">Plan my day</button><button data-idea="Teach me a topic step by step. Ask what I want to learn.">Study with me</button><button data-idea="Help me brainstorm project ideas based on my goals.">Brainstorm</button></div>
 <button id="primary"><i data-icon="upload"></i> Upload documents</button>
 <small id="formats">PDF · Word · PowerPoint · Excel &nbsp; / &nbsp; 100 MB per file</small>
 <div class="cards">
@@ -57,7 +68,7 @@
 <button data-mode="search"><i data-icon="search"></i><strong>Find evidence</strong><small>Jump to relevant passages</small></button>
 </div></section></div>
 <div id="panel"><div id="composer"><textarea id="q" rows="2" aria-label="Question" placeholder="Ask a question about your sources…"></textarea>
-<div class="row"><select id="mode" aria-label="Research mode"><option value="ask">Ask</option><option value="summary">Summarize</option><option value="compare">Compare two</option><option value="search">Find evidence</option></select>
+<div class="row"><select id="mode" aria-label="Research mode"><option value="mind">Local assistant</option><option value="ask">Ask sources</option><option value="summary">Summarize</option><option value="compare">Compare two</option><option value="search">Find evidence</option></select>
 <small id="scope"></small><button id="send" title="Send question" aria-label="Send question"><i data-icon="arrow"></i></button></div></div>
 <small id="status" role="status">Local processing · Check answers against the cited passages.</small></div>
 </main>

@@ -1,4 +1,4 @@
-﻿:root{--bg:#f8f8f5;--paper:#fff;--ink:#1a302e;--hint:#596c68;--rule:#dce2dd;--green:#176452;--tint:#dfefe6;--brand:#165a49;--side:#122e2b;--accent:#c4edbd;color-scheme:light}
+:root{--bg:#f8f8f5;--paper:#fff;--ink:#1a302e;--hint:#596c68;--rule:#dce2dd;--green:#176452;--tint:#dfefe6;--brand:#165a49;--side:#122e2b;--accent:#c4edbd;color-scheme:light}
 .dark{--bg:#102522;--paper:#1a322e;--ink:#e5f2ed;--hint:#a5bdb4;--rule:#375049;--green:#afe7c3;--tint:#25483e;--brand:#277659;--side:#0a1b19;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;display:flex;background:var(--bg);color:var(--ink);height:100dvh;font:14px "Segoe UI",sans-serif}
 button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:0;border-radius:10px;padding:9px 11px;background:none;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px}
@@ -77,3 +77,25 @@ details.focused{border-color:var(--green)}
 #applyProvider{background:var(--brand);color:white}
 #providerError{color:var(--green)}
 @media(max-width:530px){header strong{display:none}#provider{margin-right:auto}}
+.turn > small {display:block; margin:6px 0; line-height:1.5}
+
+#memoryOpen{justify-content:flex-start;padding:12px 6px;margin:4px 0 10px;color:var(--accent)}
+#noteCount{margin-left:auto}
+#memoryPanel{width:min(480px,94vw);max-height:85dvh;border:1px solid var(--rule);border-radius:20px;background:var(--paper);color:var(--ink);padding:22px}
+#memoryPanel::backdrop{background:#081d1b80}
+#memoryPanel h2{font:30px Georgia;margin:0}
+#closeMem{font-size:22px}
+#noteBody{padding:12px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);margin:15px 0 8px;resize:vertical}
+#noteBody:focus{outline:2px solid var(--green)}
+#storeNote{background:var(--brand);color:white;padding:10px 19px}
+#notes{margin:14px 0;max-height:30vh;overflow:auto}
+#notes article{border-top:1px solid var(--rule);overflow-wrap:anywhere}
+#notes button{font-size:13px;color:var(--green)}
+#ideas{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:14px 0}
+#ideas button{background:var(--tint);color:var(--green);font-size:13px;border-radius:22px;padding:8px 13px}
+#ideas button:hover{box-shadow:inset 0 0 0 1px var(--green)}
+#welcome{margin-top:max(0px,calc((100dvh - 770px)/2))}
+#art svg{max-height:84px}
+.cards{margin-top:20px}
+@media(max-height:750px),(max-width:760px){#art{display:none}#ideas button{font-size:12px;padding:6px 9px}}
+@media(max-width:400px){#scope{font-size:10px}#mode{padding:6px;font-size:12px}}

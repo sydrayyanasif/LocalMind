@@ -1,4 +1,4 @@
-﻿"""LocalMind's local index. Only extracted passages, embeddings and chat records persist."""
+"""LocalMind's local index. Only extracted passages, embeddings and chat records persist."""
 import json
 import sqlite3
 import time
@@ -14,6 +14,8 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.executescript("""
+            CREATE TABLE IF NOT EXISTS notes(
+              id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS sources(
               name TEXT PRIMARY KEY, passages TEXT NOT NULL, vectors BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS turns(
@@ -82,3 +84,21 @@ class Store:
     def delete_chat(self, chat):
         with self.connect() as db:
             db.execute("DELETE FROM turns WHERE chat=?", (chat,))
+
+    def notes(self):
+        with self.connect() as db:
+            return [dict(id=i,body=body) for i,body in db.execute(
+                "SELECT id,body FROM notes ORDER BY id DESC")]
+
+    def write_note(self, body, note_id=None):
+        if not isinstance(body,str) or not 1 <= len(body.strip()) <= 500:
+            raise ValueError("Write a memory between 1 and 500 characters.")
+        with self.connect() as db:
+            if note_id is None:
+                db.execute("INSERT INTO notes(body) VALUES(?)",(body.strip(),))
+            elif not db.execute("UPDATE notes SET body=? WHERE id=?",(body.strip(),note_id)).rowcount:
+                raise ValueError("This memory is no longer available.")
+
+    def forget_note(self, note_id):
+        with self.connect() as db:
+            db.execute("DELETE FROM notes WHERE id=?",(note_id,))
