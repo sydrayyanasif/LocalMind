@@ -11,6 +11,8 @@ from profile_fields import field_answer, project_question
 import groq_client
 import grounding
 import tabular
+import comparisons
+import resume_comparison
 import conversation
 
 docs = {}
@@ -168,12 +170,29 @@ def direct_followup(q, names, prior):
             return dict(answer="Which claim or figure should I check in the selected documents?", hits=[])
         if conversation.proof_request(q):
             return conversation.proof(q, last, rows)
-    if len(names) == 1 and names[0].lower().endswith((".xlsx", ".xls")):
-        result = tabular.answer(q, docs[names[0]][0], last)
+    sheets = [name for name in names if name.lower().endswith((".xlsx", ".xls"))]
+    if sheets:
+        records = [row for n in sheets for row in docs[n][0]]
+        result = tabular.aggregate(q, records) or tabular.answer(q, records, last)
+        if result:
+            return result
+    if len(names) > 1:
+        result = comparisons.compare(q, rows, last)
         if result:
             return result
     if last and last.get("metric") and conversation.short_followup(q):
         return conversation.metric_answer(q, conversation.previous_evidence(last, rows), prior)
+
+
+def source_scope(question, names):
+    """An explicit single-file request can only narrow the checked selection."""
+    if not re.search(r"\b(only|alone|solely|just)\b", question, re.I):
+        return names
+    explicit = [name for name in names if re.search(
+        r"(?<![\w.-])"+re.escape(name)+r"(?![\w-])", question, re.I)]
+    if not explicit and re.search(r"\.(?:pdf|docx?|pptx?|xlsx?)\b", question, re.I):
+        raise ValueError("That file isn't selected. Check the filename and select it in Sources.")
+    return explicit or names
 
 
 def assistant(d, history, notes, notify):
@@ -185,10 +204,15 @@ def assistant(d, history, notes, notify):
         raise ValueError("Enter a question up to 1,500 characters long.")
     if any(n not in docs for n in names):
         raise ValueError("A source is no longer available. Refresh your library.")
+    names = source_scope(q, names)
     if names:
         q = repair_fields(q)
         if re.search(r"\b(?:email|phone|country|age|name)\??$", q, re.I):
             q = re.sub(r"^(?:and|what about|how about)\s+", "", q, flags=re.I)
+    prior = scoped_history(history, names, "mind")
+    profile = resume_comparison.compare(q, names, docs, prior)
+    if profile:
+        return profile
     field = field_answer(q, [docs[n] for n in names])
     if field is not None:
         return field
@@ -198,7 +222,6 @@ def assistant(d, history, notes, notify):
     contact = contacts(q, [docs[n] for n in names])
     if contact is not None:
         return contact
-    prior = scoped_history(history, names, "mind")
     if names:
         direct = direct_followup(q, names, prior)
         if direct:
@@ -294,6 +317,8 @@ def query(d, history=(), notify=None):
         raise ValueError("Select sources and enter a question.")
     if mode=="compare" and len(names)!=2:
         raise ValueError("Select exactly two files to compare.")
+    if mode in {"ask", "search"}:
+        names = source_scope(q, names)
     q = repair_fields(q)
     intent = document_intent(q) if mode in {"ask","search"} else "specific"
     if intent == "greeting":
@@ -301,6 +326,12 @@ def query(d, history=(), notify=None):
     overview = mode == "summary" or intent == "overview"
     groups = [docs[n] for n in names]
     rows = [r for rs,_ in groups for r in rs]
+    prior = []
+    if mode in {"ask", "compare"} and not overview:
+        prior = scoped_history(history, names, mode, cloud)
+        profile = resume_comparison.compare(q, names, docs, prior)
+        if profile:
+            return profile
     if mode in {"ask","search"}:
         field = field_answer(q,groups,search=mode=="search")
         if field is not None:
@@ -316,9 +347,7 @@ def query(d, history=(), notify=None):
     # A person's name often appears as an unlabeled heading.
     person = mode in {"ask","search"} and name_request(q)
     # History is a reference for follow-ups, never an additional source.
-    prior = []
-    if mode == "ask" and not overview:
-        prior = scoped_history(history, names, "ask", cloud)
+    if mode in {"ask", "compare"} and not overview:
         direct = direct_followup(q, names, prior)
         if direct:
             return direct
@@ -405,7 +434,21 @@ def query(d, history=(), notify=None):
         for rs,_ in groups:
             hits.extend((rank(rs) or [(n,b) for n,b,_ in rs])[:3])
     else:
-        hits=rank(rows)[:5]
+        ranked = rank(rows)
+        if len(groups)>1 and re.search(r"\b(both|compare|across|differ\w*|conflict\w*|agree|versus|vs)\b", q, re.I):
+            # Reserve a slot per matching source before filling by global relevance.
+            best = {}
+            for pair in ranked:
+                best.setdefault(pair[0].partition(" / ")[0], pair)
+            if len(best) < min(len(groups), 5):
+                for rs, _ in groups:
+                    if len(best) >= 5:
+                        break
+                    if rs and rs[0][0].partition(" / ")[0] not in best:
+                        for pair in rank(rs)[:1]:
+                            best.setdefault(pair[0].partition(" / ")[0], pair)
+            ranked = list(dict.fromkeys([*best.values(), *ranked]))
+        hits=ranked[:5]
     if mode == "ask" and prior and conversation.short_followup(q):
         hits = conversation.previous_evidence(prior[-1], rows) or hits
     if mode == "ask":

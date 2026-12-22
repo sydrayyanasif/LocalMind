@@ -67,6 +67,10 @@ The assistant checks the indexed text before reusing conversation history. Repla
 
 For spreadsheet target comparisons, use a single identifying column such as Region, an Actual column and one Target, Goal or Quota column. Use plain numbers in the same units. A follow-up such as "And as a percentage?" uses the same row. Ambiguous matches need clarification.
 
+Run `python evaluate_multi.py` and `python evaluate_multi.py --mode ask` to test multi-file follow-ups in both modes. The checks use an isolated library and verify which files each answer cites.
+
+Comparisons can calculate differences for explicitly labeled durations and compare target attainment across spreadsheet rows. Calendar months are not converted into days. When two sources give different durations for the same subject, verify which version applies. Resume comparisons count months covered by dated employment entries, and the internship breakdown depends on explicit internship labels.
+
 ## Limits
 
 100 MB per file, 90 seconds per extraction, 3 million extracted characters per document, 5 million characters and 50,000 passages per library. Legacy DOC, PPT and XLS require [LibreOffice](https://www.libreoffice.org/). Install it in the standard location or put soffice on PATH. Conversion uses a temporary profile and a 60-second timeout. If conversion fails, save a modern copy.

@@ -78,12 +78,12 @@ def resolve(raw, question, hits):
                 continue
             if len(keywords.intersection(terms(text))) < 2:
                 continue
-            if re.search(r"\b(?:not|never|no|denied|rejected|cancelled)\b", text, re.I) or (
+            if re.search(r"\b(?:not|never|no|denied|rejected|cancelled|postponed|deferred|pending)\b", text, re.I) or (
                     re.search(r"\b(?:versus|compared|against|target|vs)\b", question, re.I)
                     and len(re.findall(r"\b\d+\b", text)) >= 2):
                 related.append((i, text))
         if related:
-            return dict(answer=conversation.response(question, related[:3], related=True),
+            return dict(answer=conversation.response(question, related[:3], related=True, hits=hits),
                         evidence_ids=[i for i, _ in related[:3]], evidence_status="related")
         return dict(answer=conversation.missing(question), evidence_ids=[], evidence_status="missing")
     if not isinstance(value, dict) or value.get("status") not in ("supported", "partial"):
@@ -93,7 +93,7 @@ def resolve(raw, question, hits):
             type(i) is not int or not 1 <= i <= len(hits) for i in ids):
         return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
     selected = [(i, focused_text(question, hits[i-1][1])) for i in dict.fromkeys(ids)]
-    return dict(answer=conversation.response(question, selected, partial=value["status"] == "partial"),
+    return dict(answer=conversation.response(question, selected, partial=value["status"] == "partial", hits=hits),
                 evidence_ids=list(dict.fromkeys(ids)), evidence_status=value["status"])
 
 

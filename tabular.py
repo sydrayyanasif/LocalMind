@@ -90,3 +90,67 @@ def answer(question, rows, previous):
     else:
         text += " That matches the target exactly."
     return dict(answer=text+" [1]", hits=[row.hit], table=[row.sheet, row.key, row.name, percent])
+
+
+def aggregate(question, rows):
+    """Calculate only over complete, uniquely keyed rows from one matching sheet."""
+    q = question.casefold()
+    total = bool(re.search(r"\b(total|sum|combined|altogether)\b", q))
+    compare = bool(re.search(r"\b(which|compare|both|highest|lowest|better|more|less)\b", q)
+                   and re.search(r"\b(targets?|goals?|quotas?)\b", q))
+    if not (total or compare) or re.search(
+            r"\b(cost|profit|revenue|why|forecast|projected|average|if|would|could|excluding|except)\b", q):
+        return None
+    groups = {}
+    for label, body, _ in rows:
+        sheet = label.rpartition(" row ")[0]
+        groups.setdefault(sheet, []).append((label, body))
+    matches = []
+    for sheet, entries in groups.items():
+        title = sheet.partition(" / ")[2].casefold()
+        measures = [record(*entry) for entry in entries if ": " in entry[1]]
+        if not measures or not any(measures):
+            continue
+        key = next(r.key for r in measures if r)
+        named = [r for r in measures if r and re.search(r"(?<!\w)"+re.escape(r.name.casefold())+r"(?!\w)", q)]
+        if total and not re.search(r"\b"+re.escape(title.removesuffix("s"))+r"s?\b|\bactuals?\b", q):
+            continue
+        if not (named or re.search(r"\b"+re.escape(key)+r"s?\b|\b(all|both|combined|total|highest|lowest)\b", q)):
+            continue
+        if (any(not r or r.key != key for r in measures)
+                or len({r.name.casefold() for r in measures}) != len(measures)
+                or any(r.name.casefold() in {"total","subtotal","grand total"} for r in measures)):
+            return dict(answer="I can't combine these rows reliably. Check for missing values, duplicate names or totals.", hits=[])
+        matches.append(named or measures)
+    if not matches:
+        return None
+    if len(matches) != 1:
+        return dict(answer="Which spreadsheet or sheet should I use for that comparison?", hits=[])
+    records = matches[0]
+    if len(records) > 12 or ("both" in q and len(records) != 2):
+        return dict(answer="Please specify the rows to include in this calculation.", hits=[])
+    if total:
+        field = "target" if re.search(r"\b(targets?|goals?|quotas?)\b", q) else "actual"
+        amounts = [getattr(r, field) for r in records]
+        parts = [f"{r.name} {fmt(value)} [{i}]" for i,(r,value) in enumerate(zip(records,amounts), 1)]
+        answer = f"The {field} total is {fmt(sum(amounts))}. " + " + ".join(parts) + "."
+    else:
+        if len(records) < 2:
+            return None
+        if any(not r.target for r in records):
+            return dict(answer="A target is zero, so I can't compare percentages for all rows.", hits=[])
+        relative = bool(re.search(r"percent|%|relative|proportion", q))
+        def score(r):
+            return (r.actual-r.target) / r.target if relative else r.actual-r.target
+        ranked = sorted(records, key=score, reverse=not re.search(r"\b(lowest|least|less)\b", q))
+        lines = []
+        for i, r in enumerate(records, 1):
+            delta = r.actual-r.target
+            diff = fmt(abs(100*score(r)))+"%" if relative else fmt(abs(delta))
+            detail = f"{diff} {'above' if delta>0 else 'below'} target" if delta else "exactly on target"
+            lines.append(f"{r.name} reached {fmt(100*r.actual/r.target)}% ({detail}) [{i}].")
+        if score(ranked[0]) != score(ranked[1]):
+            lines.insert(0, f"{ranked[0].name} has the {'lowest' if score(ranked[0]) < score(ranked[1]) else 'highest'} "
+                         f"{'percentage' if relative else 'absolute-unit'} result against target.")
+        answer = " ".join(lines)
+    return dict(answer=answer, hits=[r.hit for r in records], evidence_ids=list(range(1,len(records)+1)))

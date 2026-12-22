@@ -66,7 +66,8 @@ def experience_answer(question, rows, today=None):
         totals[0] = "About " + totals[0]
     answer = " and ".join(totals)+f" as of {today:%d %B %Y}.\n\n"+"\n".join(lines)
     answer += "\n\nCalendar-month estimate. Each listed month counts once, including partial months. Exact days are unknown."
-    return dict(answer=answer,hits=hits,experience_unit="months" if months_only else "years")
+    return dict(answer=answer, hits=hits, experience_unit="months" if months_only else "years",
+                months_by_basis={"including": len(all_months), "excluding": len(regular)})
 
 
 def followup_experience(question, previous, rows):

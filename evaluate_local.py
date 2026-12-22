@@ -95,10 +95,10 @@ def evaluate(base, files):
         raise SystemExit(f"Failed cases: {failures}")
 
 
-def main():
+def main(make_files=fixtures, check=evaluate):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         folder = Path(tmp)
-        fixtures(folder)
+        make_files(folder)
         files = sorted(folder.iterdir())
         env = dict(os.environ, LOCALMIND_MANAGED="1", LOCALMIND_DATA=tmp)
         with subprocess.Popen([sys.executable, "-u", "studio.py"], cwd=ROOT, env=env,
@@ -107,7 +107,7 @@ def main():
                 base = process.stdout.readline().strip().split()[-1]
                 if not re.fullmatch(r"http://127\.0\.0\.1:\d+/", base):
                     raise RuntimeError("LocalMind did not start")
-                evaluate(base, files)
+                check(base, files)
             finally:
                 process.stdin.close()
                 process.wait(timeout=15)

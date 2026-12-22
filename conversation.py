@@ -182,14 +182,19 @@ def phrase(question, text):
     return text
 
 
-def response(question, selected, partial=False, related=False):
+def response(question, selected, partial=False, related=False, hits=()):
     evidence = " ".join(body for _,body in selected)
     q = question.lower()
     reason = re.search(r"\b(why|purpose|motivation|reason|rationale|objective|goal)\b", q)
     explicit = re.search(r"\b(because|due to|so that|in order to|aims?|aimed|goals?|purposes?|"
                          r"objectives?|reasons?|rationale|motivated|intended|designed to|"
                          r"built to|created to|chosen for|selected for)\b", evidence, re.I)
-    lines = [f"{phrase(question, body)} [{i}]" for i,body in selected]
+    sources = {i: hits[i-1][0].partition(" / ")[0] for i, _ in selected} if hits else {}
+    attribute = len(set(sources.values())) > 1
+    lines = []
+    for i, body in selected:
+        prefix = f"{sources[i]} \u2014 " if attribute else ""
+        lines.append(f"{prefix}{phrase(question, body)} [{i}]")
     if reason and not explicit:
         lines.append("The passage doesn't give a reason for the choice." if "why" in q and
                      re.search(r"\b(cho[os]e|choose|chosen|selected|pick|picked)\b", q)
