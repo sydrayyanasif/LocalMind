@@ -53,7 +53,7 @@ class WorkspaceTests(unittest.TestCase):
         request = dict(names=[name],q="When was that?",mode="ask")
         with patch.dict(studio.docs,{name:doc},clear=True),patch("studio.ollama",return_value={"response":"Saturday"}) as model:
             self.assertTrue(studio.query(request,history)["hits"])
-            self.assertIn("Earlier conversation",model.call_args.args[1]["prompt"])
+            self.assertIn("What is the launch date?",model.call_args.args[1]["prompt"])
             history[0]["names"]=["private.xlsx"]
             self.assertFalse(studio.query(request,history)["hits"])
             model.assert_called_once()

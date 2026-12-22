@@ -32,14 +32,15 @@ class GroqTests(unittest.TestCase):
         self.assertEqual(self.connection.request.call_args.args[:2], ("GET","/openai/v1/models"))
 
     def test_cloud_stream(self):
-        self.reply(b'data: {"choices":[{"delta":{"content":"45 [1]"}}]}\n'
+        self.reply(b'data: {"choices":[{"delta":{"content":"{\\\"status\\\":\\\"supported\\\",\\\"ids\\\":[1]}"}}]}\n'
                    b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"x_groq":{"usage":{"total_tokens":21}}}\n'
                    b'data: [DONE]\n')
         earlier = dict(mode="ask", names=["a.pdf"], q="private", answer="private")
         events = []
         result = studio.query(self.payload, [earlier], events.append)
         self.assertEqual(result["usage"]["total_tokens"], 21)
-        self.assertEqual(events[-1], {"token":"45 [1]"})
+        self.assertFalse(any("token" in event for event in events))
+        self.assertIn("Revenue 45", result["answer"])
         body = self.connection.request.call_args.args[2]
         self.assertNotIn("private", body)
         self.assertIn("Revenue 45", body)
@@ -56,10 +57,11 @@ class GroqTests(unittest.TestCase):
     def test_fallback(self):
         self.reply(b'data: {"choices":[{"delta":{"content":"partial"}}]}\n')
         events = []
-        with patch("studio.stream_answer", return_value="local answer"):
+        with patch("studio.ollama", return_value={"response": '{"status":"supported","ids":[1]}' }):
             result = studio.query(dict(self.payload, fallback=True), notify=events.append)
         self.assertIn("reset", events[-1])
-        self.assertEqual(result["answer"], "local answer")
+        self.assertIn("Revenue 45", result["answer"])
+        self.assertNotIn("partial", str(events))
         self.assertEqual(result["provider"], "local")
 
     def test_error_redacted(self):
