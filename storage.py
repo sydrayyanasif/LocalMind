@@ -1,4 +1,5 @@
 """LocalMind's local index. Only extracted passages, embeddings and chat records persist."""
+import hashlib
 import json
 import sqlite3
 import time
@@ -10,6 +11,7 @@ import app
 
 class Store:
     def __init__(self, path):
+        self.versions = {}
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
@@ -43,6 +45,8 @@ class Store:
             except sqlite3.IntegrityError:
                 raise ValueError("This file is already saved. Refresh the library.") from None
 
+        self.versions[name] = hashlib.sha256(passages.encode()).hexdigest()
+
     def load(self):
         sources = {}
         with self.connect() as db:
@@ -56,11 +60,23 @@ class Store:
                 width = len(data) // len(rows)
                 vectors = [array("f", data[i:i+width]) for i in range(0,len(data),width)] if width else []
                 sources[name] = rows, vectors
+                self.versions[name] = hashlib.sha256(passages.encode()).hexdigest()
         return sources
 
     def remove(self, name):
         with self.connect() as db:
             db.execute("DELETE FROM sources WHERE name=?", (name,))
+
+        self.versions.pop(name, None)
+
+    def context(self, chat, names):
+        """Scope follow-ups to unchanged indexed content, including after restart."""
+        versions = {n: self.versions[n] for n in names if n in self.versions}
+        turns = self.history(chat, recent=True)
+        for i in range(len(turns)-1, -1, -1):
+            if turns[i].get("source_versions", {}) != versions:
+                return versions, turns[i+1:]
+        return versions, turns
 
     def save(self, chat, turn):
         with self.connect() as db:

@@ -3,6 +3,7 @@ import json
 import re
 
 from app import terms
+import conversation
 
 MISSING = "I couldn't verify that from the retrieved passages."
 SYSTEM = (
@@ -54,43 +55,70 @@ def focused_text(question, body):
 
 
 def render(raw, question, hits):
+    return resolve(raw, question, hits)["answer"]
+
+
+def resolve(raw, question, hits):
     """Never interpolate model output, even if it contains a valid citation."""
     try:
         value = json.loads(raw)
     except (TypeError, ValueError, RecursionError):
-        return MISSING
+        return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
     if isinstance(value, dict) and value.get("status") == "missing":
         # A small model can miss explicit corrections or comparisons. Show the
         # source, without treating word overlap as proof of a proposed answer.
         keywords = {w for w in terms(question) if len(w) >= 4 and w not in
                     {"many", "much", "their", "there", "they", "what", "does", "have"}}
         related = []
+        causal = re.search(r"\b(?:cause|caused|causation|prove|responsible for)\b", question, re.I)
         for i, (_, body) in enumerate(hits, 1):
             text = focused_text(question, body)
+            if causal and re.search(r"\bNo causal (link|conclusion|relationship) was established\b", body, re.I):
+                related.append((i, body))
+                continue
             if len(keywords.intersection(terms(text))) < 2:
                 continue
             if re.search(r"\b(?:not|never|no|denied|rejected|cancelled)\b", text, re.I) or (
                     re.search(r"\b(?:versus|compared|against|target|vs)\b", question, re.I)
                     and len(re.findall(r"\b\d+\b", text)) >= 2):
-                related.append(f"\u201c{text}\u201d [{i}]")
+                related.append((i, text))
         if related:
-            return "Related evidence from the source\n\n" + "\n\n".join(related[:3])
+            return dict(answer=conversation.response(question, related[:3], related=True),
+                        evidence_ids=[i for i, _ in related[:3]], evidence_status="related")
+        return dict(answer=conversation.missing(question), evidence_ids=[], evidence_status="missing")
     if not isinstance(value, dict) or value.get("status") not in ("supported", "partial"):
-        return MISSING
+        return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
     ids = value.get("ids")
     if not isinstance(ids, list) or not 1 <= len(ids) <= 6 or any(
             type(i) is not int or not 1 <= i <= len(hits) for i in ids):
-        return MISSING
+        return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
     selected = [(i, focused_text(question, hits[i-1][1])) for i in dict.fromkeys(ids)]
-    evidence = " ".join(body for _, body in selected)
-    # Descriptions alone cannot explain a choice or a goal.
-    reason = re.search(r"\b(why|purpose|motivation|reason|rationale|objective|goal)\b", question, re.I)
-    explicit = re.search(r"\b(because|due to|so that|in order to|aims?|aimed|goals?|purposes?|"
-                         r"objectives?|reasons?|rationale|motivated|intended|designed to|"
-                         r"built to|created to|chosen for|selected for)\b", evidence, re.I)
-    quotes = "\n\n".join(f"\u201c{body}\u201d [{i}]" for i, body in selected)
-    if reason and not explicit:
-        return "The retrieved text doesn't give an explicit reason or purpose.\n\n" + quotes
-    if value["status"] == "partial":
-        return "I could verify only part of that question.\n\n" + quotes
-    return quotes
+    return dict(answer=conversation.response(question, selected, partial=value["status"] == "partial"),
+                evidence_ids=list(dict.fromkeys(ids)), evidence_status=value["status"])
+
+
+def digest(hits, compare=False):
+    """Give each file space in an extractive overview, even with unrelated topics."""
+    groups = {}
+    for i, (label, body) in enumerate(hits, 1):
+        name = label.partition(" / ")[0]
+        groups.setdefault(name, []).append((i, body))
+    lines, ids = [], []
+    for name, entries in groups.items():
+        # Prefer informative passages over short headings or contact lines.
+        # Keep each excerpt intact so exceptions and corrections survive.
+        ranked = sorted(entries, key=lambda entry: (
+            "@" not in entry[1], len(set(terms(entry[1]))) >= 4,
+            min(len(set(terms(entry[1]))), 25)), reverse=True)
+        picked = sorted(ranked[:max(1, 6 // len(groups))])
+        excerpts = {}
+        for i, body in picked:
+            if body in excerpts:
+                continue
+            excerpts[body] = i
+            ids.append(i)
+        lines.append(name + "\n" + "\n".join(
+            f"\u2022 {text} [{i}]" for text, i in excerpts.items()))
+    intro = "Here's what each file says." if compare else "Here are highlights from the selected documents."
+    return dict(answer=intro + "\n\n" + "\n\n".join(lines), hits=hits,
+                evidence_ids=ids, evidence_status="extractive")

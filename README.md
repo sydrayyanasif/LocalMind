@@ -61,7 +61,11 @@ New chat keeps previous conversations under Recent chats. Removing a source dele
 
 ## Checks
 
-See [Contributing](CONTRIBUTING.md) for offline tests and optional browser checks.
+Run `python -m unittest` for offline tests. With the development dependencies installed and Ollama running, run `python evaluate_local.py` for an end-to-end check. It opens a temporary library, imports synthetic PDF, Word, PowerPoint and Excel files, and checks answers, follow-ups and citation scope. The script reports individual timings and exits with an error if an expectation fails. See [Contributing](CONTRIBUTING.md) for optional browser checks.
+
+The assistant checks the indexed text before reusing conversation history. Replacing a file with different content resets follow-up context even if the filename stays the same. Older chats without source fingerprints remain readable. Ask a fresh question to establish context in those chats.
+
+For spreadsheet target comparisons, use a single identifying column such as Region, an Actual column and one Target, Goal or Quota column. Use plain numbers in the same units. A follow-up such as "And as a percentage?" uses the same row. Ambiguous matches need clarification.
 
 ## Limits
 

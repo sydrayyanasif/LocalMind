@@ -10,6 +10,8 @@ from contacts import contacts
 from profile_fields import field_answer, project_question
 import groq_client
 import grounding
+import tabular
+import conversation
 
 docs = {}
 lock = threading.Lock()
@@ -132,6 +134,48 @@ def name_request(q):
         normalized)
 
 
+def local_evidence(request, question, hits):
+    try:
+        raw = ollama("generate", request)["response"]
+    except (OSError, ValueError, KeyError, TypeError):
+        logging.warning("Local evidence selection unavailable")
+        return dict(answer="Ollama didn't respond. You can still review the matching passages below.",
+                    evidence_ids=[], evidence_status="offline")
+    result = grounding.resolve(raw, question, hits)
+    if result["evidence_status"] == "invalid":
+        result["warning"] = "The model returned an invalid passage selection. Check the excerpts below."
+    return result
+
+
+def scoped_history(history, names, mode, cloud=False):
+    selected = set(names)
+    prior = []
+    for turn in reversed(history):
+        if turn["mode"] != mode or set(turn["names"]) != selected:
+            break
+        if cloud and turn.get("provider") != "groq":
+            break
+        prior.insert(0, turn)
+    return prior
+
+
+def direct_followup(q, names, prior):
+    """Resolve exact evidence and calculations before embedding an elliptical query."""
+    last = prior[-1] if prior else {}
+    rows = (r for name in names for r in docs[name][0])
+    if conversation.proof_request(q) or conversation.short_followup(q):
+        if not last:
+            return dict(answer="Which claim or figure should I check in the selected documents?", hits=[])
+        if conversation.proof_request(q):
+            return conversation.proof(q, last, rows)
+    if len(names) == 1 and names[0].lower().endswith((".xlsx", ".xls")):
+        result = tabular.answer(q, docs[names[0]][0], last)
+        if result:
+            return result
+    if last and last.get("metric") and conversation.short_followup(q):
+        return conversation.metric_answer(q, conversation.previous_evidence(last, rows), prior)
+
+
 def assistant(d, history, notes, notify):
     """Local-only chat. Previously selected files and cloud replies cannot cross scopes."""
     from datetime import date
@@ -154,11 +198,11 @@ def assistant(d, history, notes, notify):
     contact = contacts(q, [docs[n] for n in names])
     if contact is not None:
         return contact
-    prior = []
-    for t in reversed(history):
-        if t["mode"]!="mind" or set(t["names"])!=set(names):
-            break
-        prior.insert(0, t)
+    prior = scoped_history(history, names, "mind")
+    if names:
+        direct = direct_followup(q, names, prior)
+        if direct:
+            return direct
     if len(names)==1:
         from experience import experience_answer, followup_experience
         rows = docs[names[0]][0]
@@ -171,23 +215,21 @@ def assistant(d, history, notes, notify):
         if project:
             return project
     hits = []
-    if names and document_intent(q)!="greeting":
-        def retrieve(text):
-            return query(dict(mode="search",names=names,q=text))["hits"]
-        hits = retrieve(q)
-        # Resolve short follow-ups against previous evidence, even if the new
-        # wording has no embedding or keyword matches.
-        if prior and re.search(r"\b(it|its|that|these|those|this|he|she|they|them|their|more|again|expand|explain further|what about|how about)\b",q,re.I):
-            last=prior[-1]
-            related=retrieve((q+" "+last["q"][:300])[:1500])
-            # Keep the prior subject ahead of broad matches for "its ...".
-            if re.search(r"\bits\b", q, re.I):
-                related, hits = hits + related, []
-            for item in list(last["hits"]) + related:
-                pair=tuple(item)
-                if pair not in hits and any(label==pair[0] and body==pair[1] for n in names for label,body,_ in docs[n][0]):
-                    hits.append(pair)
-        hits=hits[:5]
+    if names and document_intent(q) != "greeting":
+        linked = prior and (conversation.short_followup(q) or re.search(
+            r"\b(it|its|that|these|those|this|he|she|they|them|their|more|again|expand|what about|how about)\b", q, re.I))
+        previous = []
+        if linked:
+            previous = conversation.previous_evidence(prior[-1], (r for n in names for r in docs[n][0]))
+        if previous and conversation.short_followup(q):
+            hits = previous
+        else:
+            lookup = q
+            if linked and re.search(r"\b(its|that|this|it|those|these)\b", q, re.I):
+                lookup = (q + " " + prior[-1]["q"][:240])[:1500]
+            fresh = query(dict(mode="search", names=names, q=lookup))["hits"]
+            ordered = previous + fresh if re.search(r"\bits\b", q, re.I) else fresh + previous
+            hits = list(dict.fromkeys(map(tuple, ordered)))[:5]
     if names and notes and re.search(r"\b(my|saved|memory|remember)\b", q, re.I):
         keywords = set(app.terms(q)) - {"my", "saved", "memory", "remember"}
         relevant = [n["body"] for n in notes if keywords.intersection(app.terms(n["body"]))]
@@ -195,18 +237,19 @@ def assistant(d, history, notes, notify):
             return dict(answer="From your saved notes\n\n" + "\n".join(relevant[:3]),
                         hits=[], note_count=min(len(relevant), 3))
     if hits:
+        if document_intent(q) == "overview" and not (prior and conversation.short_followup(q)):
+            return grounding.digest(hits)
+        calculated = conversation.metric_answer(q, hits, prior)
+        if calculated:
+            return calculated
         request = grounding.selection_request(app.MODEL, q, hits, prior)
         if notify:
             notify({"hits":hits, "assistant":True})
-        try:
-            raw = ollama("generate", request)["response"]
-        except (OSError, ValueError, KeyError) as exc:
-            raise ValueError(f"Local model unavailable. Check Ollama and {app.MODEL}, then retry.") from exc
-        return dict(answer=grounding.render(raw, q, hits), hits=hits, provider="local",
-                    model=app.MODEL, note_count=0)
+        return dict(hits=hits, provider="local", model=app.MODEL, note_count=0,
+                    **local_evidence(request, q, hits))
     if names and document_intent(q) != "greeting" and not re.search(
             r"\b(?:saved notes?|memory|remember|brainstorm|suggest|recommend|write a|in general)\b", q, re.I):
-        return dict(answer=grounding.MISSING, hits=[])
+        return dict(answer=conversation.missing(q), hits=[])
     words=set(app.terms(q+" "+(prior[-1]["q"] if prior else "")))
     ranked=sorted(notes,key=lambda n:len(words.intersection(app.terms(n["body"]))),reverse=True)
     chosen=ranked[:5]
@@ -275,18 +318,16 @@ def query(d, history=(), notify=None):
     # History is a reference for follow-ups, never an additional source.
     prior = []
     if mode == "ask" and not overview:
-        for turn in reversed(history):
-            if cloud and turn.get("provider") != "groq":
-                break
-            if set(turn["names"]) != set(names) or turn["mode"] != "ask":
-                break
-            prior.insert(0, turn)
+        prior = scoped_history(history, names, "ask", cloud)
+        direct = direct_followup(q, names, prior)
+        if direct:
+            return direct
     follow_up = prior and re.search(
         r"\b(it|that|those|them|these|they|there|its|their|he|she|this|more|also|again|what about|how about)\b",
         q, re.I)
     lookup = q
     if follow_up:
-        lookup += " " + prior[-1]["q"][:300] + " " + prior[-1]["answer"][:140]
+        lookup += " " + prior[-1]["q"][:300]
     semantic = {}
     if not overview and not person and any(v for _,v in groups):
         try:
@@ -365,13 +406,24 @@ def query(d, history=(), notify=None):
             hits.extend((rank(rs) or [(n,b) for n,b,_ in rs])[:3])
     else:
         hits=rank(rows)[:5]
-    result=dict(hits=hits,answer="No relevant passages found. Try a different phrase.")
+    if mode == "ask" and prior and conversation.short_followup(q):
+        hits = conversation.previous_evidence(prior[-1], rows) or hits
+    if mode == "ask":
+        calculated = conversation.metric_answer(q, hits, prior)
+        if calculated:
+            return calculated
+    result=dict(hits=hits,answer=conversation.missing(q) if mode == "ask" else "No relevant passages found. Try a different phrase.")
     if not hits:
         return result
     if mode=="search":
         result["answer"] = ("Here are sample passages from your selection. Choose Summarize for a written overview."
                             if overview else "Matching passages")
         return result
+    if mode == "summary" and document_intent(q) == "overview":
+        return grounding.digest(hits)
+    if mode == "compare" and q.casefold().rstrip(" ?!.") in {
+            "compare", "compare these documents", "what are the key differences and similarities"}:
+        return grounding.digest(hits, compare=True)
     task = ""
     if overview:
         task = "Summarize by selecting representative passages from each source."
@@ -386,7 +438,7 @@ def query(d, history=(), notify=None):
     if cloud:
         try:
             answer, usage = groq_client.generate(d["model"], d.get("apiKey"), request["system"], request["prompt"], None)
-            result.update(answer=grounding.render(answer, q, hits), provider="groq", model=d["model"], usage=usage)
+            result.update(grounding.resolve(answer, q, hits), provider="groq", model=d["model"], usage=usage)
             return result
         except groq_client.GroqError as exc:
             if not d.get("fallback"):
@@ -395,15 +447,11 @@ def query(d, history=(), notify=None):
             if notify:
                 notify({"reset": result["warning"]})
     result.update(provider="local", model=app.MODEL)
-    try:
-        raw = ollama("generate", request)["response"]
-        result["answer"] = grounding.render(raw, q, hits)
-        return result
-    except (BrokenPipeError, ConnectionResetError):
-        raise
-    except Exception:
-        result["answer"]=f"Generation unavailable. Check Ollama and {app.MODEL}. Retrieved passages are below."
+    result.update(local_evidence(request, q, hits))
+    if overview and document_intent(q) == "overview" and not result["evidence_ids"]:
+        result.update(grounding.digest(hits))
     return result
+
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -475,7 +523,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(store.chats())
                 elif self.path=="/ask":
                     chat=chat or secrets.token_hex(16)
-                    history=store.history(chat,recent=True)
+                    versions, history = store.context(chat, payload["names"])
                     self.send_response(200)
                     self.send_header("Content-Type","application/x-ndjson")
                     self.send_header("Cache-Control","no-store")
@@ -487,7 +535,7 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         result=query(payload,history,self.event)
                     turn=dict(q=payload["q"],names=payload["names"],mode=payload["mode"],**result)
-                    store.save(chat,turn)
+                    store.save(chat,dict(turn, source_versions=versions))
                     return self.event({"done":turn,"chat":chat})
                 elif self.path!="/library":
                     return self.send_error(404)

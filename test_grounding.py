@@ -12,7 +12,7 @@ class GroundingTests(unittest.TestCase):
     def test_untrusted_output(self):
         for raw in ["It was profitable [1]", "null", '{"status":"supported","ids":[true]}',
                     '{"status":"supported","ids":[0]}', '{"status":"supported","ids":[2]}',
-                    '{"status":"missing","ids":[1]}', '{"status":"supported","ids":[]}']:
+                    '{"status":"supported","ids":[]}']:
             self.assertEqual(grounding.render(raw, "Profit?", self.hits), grounding.MISSING)
 
     def test_purpose_requires_evidence(self):
@@ -30,7 +30,10 @@ class GroundingTests(unittest.TestCase):
         answer = grounding.render(raw, "Registrations versus target?", hits)
         self.assertIn("800", answer)
         self.assertIn("470", answer)
-        self.assertEqual(grounding.render(raw, "How much revenue?", hits), grounding.MISSING)
+        answer = grounding.render(raw, "How much revenue?", hits)
+        self.assertIn("couldn't find", answer)
+        self.assertNotIn("470", answer)
+        self.assertNotIn("[1]", grounding.render('{"status":"missing","ids":[1]}', "Profit?", hits))
 
     def test_qualifications(self):
         text = "Report. Wait times fell. No causal link was established. Other details."

@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from experience import SPAN, month_index, duration
+from conversation import project_summary
 
 COUNTRIES = Path(__file__).with_name("countries.txt").read_text(encoding="utf-8-sig").splitlines()
 COUNTRIES.extend(["USA","U.S.A.","UK","UAE","South Korea","Vietnam","Turkey"])
@@ -127,7 +128,7 @@ def project_question(question, rows, previous):
         topic = "details" if q.startswith(("describe", "explain")) else previous.get("project_topic", "details")
     if not topic:
         return None
-    answer = body + " [1]"
+    answer = (project_summary(body) or body) + " [1]"
     if topic == "duration":
         span = SPAN.search(body)
         title = listing["answer"].splitlines()[index].rsplit(" [", 1)[0]

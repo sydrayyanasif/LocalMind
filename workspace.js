@@ -210,7 +210,7 @@ function turn(v){
   })
   for(const part of answer.split(/(\[\d+\])/)){
     const d=details[Number(part.slice(1,-1))-1]
-    if(/^\[\d+\]$/.test(part)&&d){
+    if(/^\[\d+\]$/.test(part)&&d&&(!v.evidence_ids||v.evidence_ids.includes(Number(part.slice(1,-1))))){
       const b=el('button',part,'cite')
       b.title='Show source passage'
       b.onclick=()=>{
