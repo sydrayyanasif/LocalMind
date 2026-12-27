@@ -1,5 +1,17 @@
 # LocalMind 3.0
 
+[Browser demo](https://sydrayyanasif.github.io/LocalMind/) · [Interactive retrieval benchmark](https://sydrayyanasif.github.io/LocalMind/benchmark.html) · [Download the results](https://sydrayyanasif.github.io/LocalMind/benchmark.csv)
+
+## Reproduce the benchmark
+
+After installing the dependencies below, start Ollama, run `ollama pull all-minilm` and then `python benchmark.py`. The script writes `benchmark.csv` and `benchmark.json` in your current directory. It uses synthetic data and makes no generation requests.
+
+The desktop Find evidence engine searches 12 synthetic passages. Each has one direct question and one paraphrase. Six additional questions have no supporting passage. The keyword run uses LocalMind's BM25 ranking and reranking. The hybrid run adds MiniLM embeddings computed in batches and scored in memory. Both use the same questions and passages. Rank zero means the expected passage did not appear in the five returned slots or the question had no target. The retrieved column lists passage IDs in order.
+
+Both methods ranked the expected passage first for all 12 direct questions. On paraphrases, the expected passage appeared in the first three results for **2/12 with keywords** and **11/12 with hybrid search**. On unsupported questions, keyword search returned passages for 5/6 and hybrid for 6/6. These small, hand-written examples measure retrieval only. They do not evaluate document parsing, generated answers or citation correctness.
+
+## Desktop application
+
 LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. It uses the LangChain Ollama integration for local embeddings and Ollama for generated answers. No account or paid API is required. Existing indexes use the same embedding model and do not need to be rebuilt.
 
 Local document research with Ollama. On Windows double-click Start.cmd. Both python app.py and python studio.py open the same browser workspace. Keep the console open. If the browser does not open, copy the local address from the console. Stop with Ctrl+C. The older Tk interface is available explicitly with python app.py --desktop.

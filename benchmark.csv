@@ -1,0 +1,61 @@
+method,group,question,expected,rank,retrieved
+Keyword,Direct,How long may Harbor members borrow books?,P01,1,P01 P02 P03
+Keyword,Paraphrase,When are novels due back at the seaside branch?,P01,0,
+Keyword,Direct,How long may Hill Library members borrow books?,P02,1,P02 P01 P04 P03
+Keyword,Paraphrase,What is the hillside branch's lending period?,P02,0,
+Keyword,Direct,What late fee does Harbor charge?,P03,1,P03 P01
+Keyword,Paraphrase,What does an overdue return cost at Harbor?,P03,2,P01 P03
+Keyword,Direct,When does the Hill reading room open on weekdays?,P04,1,P04 P02
+Keyword,Paraphrase,When can I start studying at Hill on Tuesday?,P04,2,P02 P04
+Keyword,Direct,How many months does the battery warranty cover?,P05,1,P05 P06
+Keyword,Paraphrase,How long is the power cell guaranteed?,P05,0,
+Keyword,Direct,Does the screen warranty cover accidental damage?,P06,1,P06 P05
+Keyword,Paraphrase,Is a dropped display eligible for a free fix?,P06,0,
+Keyword,Direct,What receipt is required for refunds?,P07,1,P07
+Keyword,Paraphrase,How do I get my money back after buying something?,P07,0,
+Keyword,Direct,What packaging is required for exchanges?,P08,1,P08
+Keyword,Paraphrase,Can I swap a product after breaking the seal?,P08,0,
+Keyword,Direct,How many orders did the North depot ship?,P09,1,P09 P10
+Keyword,Paraphrase,How many parcels left the northern warehouse?,P09,0,
+Keyword,Direct,What was the South depot order target?,P10,1,P10 P09 P08
+Keyword,Paraphrase,What was the southern warehouse delivery goal?,P10,0,
+Keyword,Direct,How did median processing delay change?,P11,1,P11
+Keyword,Paraphrase,Did the typical wait time improve?,P11,0,
+Keyword,Direct,Was the Helsinki expansion approved?,P12,1,P12
+Keyword,Paraphrase,Did the new Finnish office get the green light?,P12,0,
+Keyword,Absent,What is the Harbor parking fee?,,0,P03 P01
+Keyword,Absent,Does Hill offer free Wi-Fi?,,0,P02 P04
+Keyword,Absent,What is the battery replacement price?,,0,P05
+Keyword,Absent,Who handles refund complaints?,,0,
+Keyword,Absent,What profit did the North depot earn?,,0,P09 P10
+Keyword,Absent,How many employees work in Helsinki?,,0,P12
+Hybrid,Direct,How long may Harbor members borrow books?,P01,1,P01 P02 P03
+Hybrid,Paraphrase,When are novels due back at the seaside branch?,P01,1,P01 P02 P04 P03
+Hybrid,Direct,How long may Hill Library members borrow books?,P02,1,P02 P01 P04 P03
+Hybrid,Paraphrase,What is the hillside branch's lending period?,P02,1,P02 P04
+Hybrid,Direct,What late fee does Harbor charge?,P03,1,P03 P01
+Hybrid,Paraphrase,What does an overdue return cost at Harbor?,P03,1,P03 P01 P07
+Hybrid,Direct,When does the Hill reading room open on weekdays?,P04,1,P04 P02 P01
+Hybrid,Paraphrase,When can I start studying at Hill on Tuesday?,P04,2,P02 P04 P01
+Hybrid,Direct,How many months does the battery warranty cover?,P05,1,P05 P06
+Hybrid,Paraphrase,How long is the power cell guaranteed?,P05,1,P05
+Hybrid,Direct,Does the screen warranty cover accidental damage?,P06,1,P06 P05
+Hybrid,Paraphrase,Is a dropped display eligible for a free fix?,P06,1,P06
+Hybrid,Direct,What receipt is required for refunds?,P07,1,P07 P08
+Hybrid,Paraphrase,How do I get my money back after buying something?,P07,1,P07
+Hybrid,Direct,What packaging is required for exchanges?,P08,1,P08
+Hybrid,Paraphrase,Can I swap a product after breaking the seal?,P08,0,
+Hybrid,Direct,How many orders did the North depot ship?,P09,1,P09 P10 P08
+Hybrid,Paraphrase,How many parcels left the northern warehouse?,P09,1,P09 P10
+Hybrid,Direct,What was the South depot order target?,P10,1,P10 P09 P08
+Hybrid,Paraphrase,What was the southern warehouse delivery goal?,P10,2,P09 P10
+Hybrid,Direct,How did median processing delay change?,P11,1,P11
+Hybrid,Paraphrase,Did the typical wait time improve?,P11,1,P11
+Hybrid,Direct,Was the Helsinki expansion approved?,P12,1,P12
+Hybrid,Paraphrase,Did the new Finnish office get the green light?,P12,1,P12
+Hybrid,Absent,What is the Harbor parking fee?,,0,P03 P01
+Hybrid,Absent,Does Hill offer free Wi-Fi?,,0,P02 P04
+Hybrid,Absent,What is the battery replacement price?,,0,P05
+Hybrid,Absent,Who handles refund complaints?,,0,P07
+Hybrid,Absent,What profit did the North depot earn?,,0,P09 P10
+Hybrid,Absent,How many employees work in Helsinki?,,0,P12
