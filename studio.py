@@ -71,6 +71,24 @@ def upload(name, data):
 def library():
     return [dict(name=n,count=len(r),hybrid=bool(v)) for n,(r,v) in docs.items()]
 
+
+def system_status():
+    from reader import ocr_command
+    installed = set()
+    online = False
+    try:
+        with urlopen(url + "tags", timeout=3) as response:
+            installed = {m["name"] for m in json.load(response)["models"]}
+            online = True
+    except (OSError, ValueError, KeyError):
+        pass
+    def present(name):
+        return name in installed or name + ":latest" in installed
+    return dict(ollama=online, answer_model=app.MODEL, answer_ready=present(app.MODEL),
+                embeddings_ready=present("all-minilm"), vector_ready=vector_index is not None,
+                vector_indexed=sum(1 for n, data in docs.items() if vector_index is not None and vector_index.current.get(n) is data and data[1]),
+                ocr_ready=bool(ocr_command()))
+
 def stream_answer(data, notify):
     data["stream"] = True
     parts = []
@@ -221,6 +239,24 @@ def relevant_history(question, prior):
         overlap = terms.intersection(app.terms(turn["q"]))
         if overlap:
             ranked.append((len(overlap), i, turn))
+    # Expand older-message recall for explicit references using local embeddings.
+    # Only user text is searched, and failure leaves the lexical path intact.
+    if len(prior) > 8 and re.search(r"\b(earlier|previously|before|mentioned|told you)\b", question, re.I):
+        candidates = list(enumerate(prior[:-8]))[-24:]
+        try:
+            embeddings = vectors([question] + [t["q"][:300] for _, t in candidates])
+            import math
+            def similarity(a, b):
+                denom = math.sqrt(sum(x*x for x in a) * sum(x*x for x in b))
+                return sum(x*y for x,y in zip(a,b)) / denom if denom else 0
+            scored = [(similarity(embeddings[0], vector), i, turn)
+                      for (i, turn), vector in zip(candidates, embeddings[1:])]
+            existing = {i for _, i, _ in ranked}
+            for score, i, turn in sorted(scored, reverse=True)[:2]:
+                if score >= 0.40 and i not in existing:
+                    ranked.append((1, i, turn))
+        except Exception:
+            logging.warning("Semantic conversation recall unavailable")
     older = sorted(sorted(ranked, reverse=True)[:4], key=lambda item: item[1])
     return [turn for _, _, turn in older] + recent
 
@@ -598,6 +634,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=="/groq-check":
                 groq_client.check(payload.get("model"), payload.get("apiKey"))
                 return self.send({"ok":True})
+            if self.path=="/system-status":
+                return self.send(system_status())
             if self.path in ("/notes","/note-save","/note-delete"):
                 if self.path=="/note-save":
                     store.write_note(payload.get("body"),payload.get("id"))

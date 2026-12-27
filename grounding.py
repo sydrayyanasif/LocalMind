@@ -84,7 +84,8 @@ def resolve(raw, question, hits):
                 related.append((i, text))
         if related:
             return dict(answer=conversation.response(question, related[:3], related=True, hits=hits),
-                        evidence_ids=[i for i, _ in related[:3]], evidence_status="related")
+                        evidence_ids=[i for i, _ in related[:3]], evidence_status="related",
+                        evidence_excerpts={str(i): text for i, text in related[:3] if text in hits[i-1][1]})
         return dict(answer=conversation.missing(question), evidence_ids=[], evidence_status="missing")
     if not isinstance(value, dict) or value.get("status") not in ("supported", "partial"):
         return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
@@ -94,7 +95,8 @@ def resolve(raw, question, hits):
         return dict(answer=MISSING, evidence_ids=[], evidence_status="invalid")
     selected = [(i, focused_text(question, hits[i-1][1])) for i in dict.fromkeys(ids)]
     return dict(answer=conversation.response(question, selected, partial=value["status"] == "partial", hits=hits),
-                evidence_ids=list(dict.fromkeys(ids)), evidence_status=value["status"])
+                evidence_ids=list(dict.fromkeys(ids)), evidence_status=value["status"],
+                evidence_excerpts={str(i): text for i, text in selected if text in hits[i-1][1]})
 
 
 def digest(hits, compare=False):

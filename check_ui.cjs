@@ -24,6 +24,11 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
  }
  await snap('home')
  assert.match(await p.innerText('#provider'),/Local/)
+ await p.click('#systemOpen')
+ await p.waitForFunction(()=>document.querySelector('#systemDetails').innerText.includes('Ollama:'))
+ assert.match(await p.innerText('#systemDetails'),/Vector index:/)
+ assert.match(await p.innerText('#systemDetails'),/Scanned PDF OCR:/)
+ await p.click('#systemClose')
  await p.route('**/groq-check',route=>route.fulfill({json:{ok:true}}))
  await p.click('#provider')
  await p.selectOption('#model','openai/gpt-oss-20b')

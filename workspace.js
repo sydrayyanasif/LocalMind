@@ -82,6 +82,22 @@ $('toggle').onclick=()=>mobile()?$('side').classList.toggle('open'):document.bod
 $('closeSide').onclick=()=>$('side').classList.remove('open')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('side').classList.remove('open')})
 $('theme').onclick=()=>document.body.classList.toggle('dark')
+async function refreshSystem(){
+  $('systemDetails').textContent='Checking local services…'
+  try{
+    const s=await api('system-status')
+    $('systemDetails').textContent=[
+      'Ollama: '+(s.ollama?'Connected':'Not responding'),
+      'Answer model '+s.answer_model+': '+(s.answer_ready?'Available':'Not found'),
+      'Embedding model: '+(s.embeddings_ready?'Available':'Not found'),
+      'Vector index: '+(s.vector_ready?'Ready ('+s.vector_indexed+' indexed sources)':'Unavailable; local fallback active'),
+      'Scanned PDF OCR: '+(s.ocr_ready?'Engine found':'Tesseract not found')
+    ].join('\n')
+  }catch(e){$('systemDetails').textContent='Could not check local services. '+e.message}
+}
+$('systemOpen').onclick=()=>{$('systemPanel').showModal();refreshSystem()}
+$('systemClose').onclick=()=>$('systemPanel').close()
+$('systemRefresh').onclick=refreshSystem
 async function api(path,data={},file=null){
   const r=await fetch('/'+path,{method:'POST',headers:{...headers,'X-Name':file?encodeURIComponent(file.name):''},body:file||JSON.stringify(data)})
   const v=await r.json()
@@ -205,7 +221,12 @@ function turn(v){
   const details=hits.map(([label,text],i)=>{
     const d=el('details')
     d.open=mode==='search'
-    d.append(el('summary','['+(i+1)+'] '+label),highlighted(text,q,answer))
+    d.append(el('summary','['+(i+1)+'] '+label))
+    const excerpt=v.evidence_excerpts?.[String(i+1)]
+    if(excerpt && excerpt!==text && text.includes(excerpt)){
+      d.append(el('small','Matching excerpt'),highlighted(excerpt,q,answer),el('small','Full passage'))
+    }
+    d.append(highlighted(text,q,answer))
     return d
   })
   for(const part of answer.split(/(\[\d+\])/)){

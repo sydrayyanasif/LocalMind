@@ -75,7 +75,7 @@ def windows(body):
 
 
 import subprocess, logging, threading, queue
-from reader import SUPPORTED, LEGACY, PACKAGES, MISSING_LIBRARY, PASSWORD_REQUIRED, TEXT_LIMIT
+from reader import SUPPORTED, LEGACY, PACKAGES, MISSING_LIBRARY, PASSWORD_REQUIRED, TEXT_LIMIT, OCR_REQUIRED
 
 PYTHON = sys.executable
 PROJECT_PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -107,6 +107,8 @@ def reader_error(ext, code):
         return "This PDF needs a password. Upload an unlocked copy."
     if code == TEXT_LIMIT:
         return "The document exceeds 3 million characters or 30,000 sections. Split it into smaller files."
+    if code == OCR_REQUIRED:
+        return "This PDF has scanned pages. Install Tesseract OCR with English language data, or check the scan. OCR is limited to 30 pages per file."
     if ext in LEGACY:
         return "Check LibreOffice is installed or save the file in the newer format."
     return "Check that the file opens normally and matches its extension."

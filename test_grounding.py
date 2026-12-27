@@ -43,6 +43,12 @@ class GroundingTests(unittest.TestCase):
         self.assertIn("800 registrations. Actual registrations were 470",
                       grounding.focused_text("Compare registrations against target", text))
 
+    def test_excerpts_are_exact_substrings_of_cited_passages(self):
+        hits = [("a / page 1", "Summary. The term is 18 months. No accidental damage is covered. Other details.")]
+        result = grounding.resolve(self.selection, "What is the term?", hits)
+        self.assertIn(result["evidence_excerpts"]["1"], hits[0][1])
+        self.assertEqual(result["evidence_ids"], [1])
+
     def test_no_model_prose_in_events_or_history(self):
         row = (*self.hits[0], studio.app.terms(self.hits[0][1]))
         data = dict(q="What was built with Flask?", names=["profile"], mode="mind")

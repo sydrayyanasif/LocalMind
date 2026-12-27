@@ -24,7 +24,8 @@
 <small>Deleting a memory leaves previous chat messages intact. Start a new chat to clear recent context.</small>
 </dialog>
 <main>
-<header><button id="toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button><strong>Personal workspace</strong><button id="provider" class="badge" aria-haspopup="dialog">Local ▾</button><button id="save" title="Export chat"><i data-icon="save"></i><span>Export chat</span></button><button id="theme" title="Toggle light or dark theme" aria-label="Toggle theme"><i data-icon="moon"></i></button></header>
+<header><button id="toggle" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button><strong>Personal workspace</strong><button id="systemOpen" title="Check local system status">System</button><button id="provider" class="badge" aria-haspopup="dialog">Local ▾</button><button id="save" title="Export chat"><i data-icon="save"></i><span>Export chat</span></button><button id="theme" title="Toggle light or dark theme" aria-label="Toggle theme"><i data-icon="moon"></i></button></header>
+<dialog id="systemPanel" aria-labelledby="systemTitle"><div class="row"><h2 id="systemTitle">Local system status</h2><button id="systemClose" aria-label="Close system status">×</button></div><p id="systemDetails" role="status">Checking…</p><button id="systemRefresh">Check again</button></dialog>
 <dialog id="settings" aria-labelledby="providerTitle">
 <form id="providerForm" autocomplete="off">
 <h2 id="providerTitle">Answer model</h2>

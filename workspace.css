@@ -99,3 +99,4 @@ details.focused{border-color:var(--green)}
 .cards{margin-top:20px}
 @media(max-height:750px),(max-width:760px){#art{display:none}#ideas button{font-size:12px;padding:6px 9px}}
 @media(max-width:400px){#scope{font-size:10px}#mode{padding:6px;font-size:12px}}
+#systemDetails{white-space:pre-line;line-height:1.9}

@@ -13,3 +13,4 @@ lm-upload-*/
 node_modules/
 dist/
 Open-Codex.cmd
+ocr-engine/

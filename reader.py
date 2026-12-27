@@ -6,11 +6,53 @@ SUPPORTED = {".pdf", *LEGACY, *LEGACY.values()}
 MISSING_LIBRARY = 20
 PASSWORD_REQUIRED = 21
 TEXT_LIMIT = 22
+OCR_REQUIRED = 23
 PACKAGES = {".pdf": "pypdf", ".docx": "python-docx", ".pptx": "python-pptx", ".xlsx": "openpyxl"}
 
 
 class PasswordRequired(Exception):
     pass
+
+
+class OCRRequired(Exception):
+    pass
+
+
+def ocr_command():
+    command = shutil.which("tesseract")
+    if command:
+        return command
+    for root in (os.environ.get("LOCALAPPDATA"), os.environ.get("ProgramFiles")):
+        if root:
+            candidate = Path(root) / "Tesseract-OCR" / "tesseract.exe"
+            if candidate.is_file():
+                return str(candidate)
+    candidate = Path(__file__).resolve().parent / "ocr-engine" / "tesseract.exe"
+    return str(candidate) if candidate.is_file() else None
+
+
+def ocr_page(document, page_number, command):
+    page = document[page_number]
+    try:
+        width, height = page.get_size()
+        if width * height * 4 > 25000000:
+            raise ValueError("Scanned page is too large for OCR")
+        bitmap = page.render(scale=2)
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                image = Path(folder) / "page.png"
+                bitmap.to_pil().save(image)
+                try:
+                    result = subprocess.run([command, str(image), "stdout", "-l", "eng"],
+                                            capture_output=True, timeout=45, check=True,
+                                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                    raise OCRRequired from exc
+                return result.stdout.decode("utf-8", errors="replace").strip()
+        finally:
+            bitmap.close()
+    finally:
+        page.close()
 
 
 def office_command():
@@ -47,8 +89,28 @@ def extract(p):
         pdf = PdfReader(p)
         if pdf.is_encrypted and not pdf.decrypt(""):
             raise PasswordRequired
-        for i,page in enumerate(pdf.pages,1):
-            yield f"page {i}", page.extract_text() or ""
+        scanned = 0
+        rendered = None
+        try:
+            for i,page in enumerate(pdf.pages,1):
+                text = page.extract_text() or ""
+                if not text.strip() and len(page.images):
+                    scanned += 1
+                    command = ocr_command()
+                    if not command or scanned > 30:
+                        raise OCRRequired
+                    if rendered is None:
+                        import pypdfium2
+                        rendered = pypdfium2.PdfDocument(p)
+                    text = ocr_page(rendered, i-1, command)
+                    if not text:
+                        raise OCRRequired
+                    yield f"page {i} (OCR)", text
+                else:
+                    yield f"page {i}", text
+        finally:
+            if rendered is not None:
+                rendered.close()
     elif ext == ".docx":
         from docx import Document
         doc = Document(p)
@@ -107,3 +169,5 @@ if __name__ == "__main__":
         sys.exit(MISSING_LIBRARY)
     except PasswordRequired:
         sys.exit(PASSWORD_REQUIRED)
+    except OCRRequired:
+        sys.exit(OCR_REQUIRED)
