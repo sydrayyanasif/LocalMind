@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Compare LocalMind keyword and hybrid search across 30 synthetic questions. Inspect the ranked passages and download the results.">
+<title>LocalMind · Retrieval benchmark</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:960px;padding:30px 5% 80px;background:#0c3432;color:#fafafa;font:17px/1.6 system-ui}
+nav,header,section,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav{padding-bottom:20px;border-bottom:1px solid #ffffff40}
+a,small,b{color:#a4e2cd}a{text-underline-offset:4px}
+small{display:block;text-transform:uppercase;font:600 13px monospace;letter-spacing:2px;margin-top:44px}
+h1{font-size:clamp(33px,5vw,60px);line-height:1.07;letter-spacing:-.04em;margin:15px 0;max-width:21ch}
+h2{font-size:22px;margin:0}p{max-width:68ch;color:#e2e6ea}
+article{padding:clamp(14px,3vw,30px);border:1px solid #ffffff30;background:#ffffff08;border-radius:18px;margin:30px 0}
+select{font:inherit;max-width:100%;padding:7px 10px;border-radius:7px;color:#0c3432;background:#f1faf6}
+#chart{margin:24px 0;font:15px/1.6 monospace}
+.track{background:#ffffff16;margin:6px 0 18px;border-radius:6px}
+i{height:12px;display:block;background:#a4e2cd;border-radius:6px}
+.track:first-of-type i{background:#adc4da}
+#metricNote,#example,summary,section{font-size:15px}
+summary{cursor:pointer;padding:12px 0}
+details{border-top:1px solid #ffffff30}
+details p{margin:0 0 12px}
+label{display:block;margin:16px 0 6px;color:#a4e2cd;font-size:14px}
+#question{width:100%;text-overflow:ellipsis}
+#example h3{font-size:18px}
+mark{background:#a4e2cd;color:#0c3432;border-radius:4px;padding:1px 4px}
+@media(max-width:560px){body{font-size:16px}#chart{font-size:13px}#metric{width:100%}}
+</style>
+</head>
+<body>
+<nav><strong>LocalMind</strong><a href="./">← Open demo</a></nav>
+<small>Benchmark study · Desktop retrieval</small>
+<h1>Can search find the answer when the wording changes?</h1>
+<p>For 12 rephrased questions, keyword search put the right passage in the top three twice. Adding MiniLM embeddings raised that count to <b>11 out of 12</b>.</p>
+<article>
+  <header><h2>Compare results</h2>
+  <select id="metric" aria-label="Metric">
+    <option>Paraphrases · Top 3</option><option>Paraphrases · Top 1</option>
+    <option>Direct questions · Top 1</option><option>All answerable · Top 3</option>
+    <option>Unsupported · No results</option>
+  </select></header>
+  <div id="chart" aria-live="polite">Loading results…</div>
+  <p id="metricNote"></p>
+  <section><a href="benchmark.csv" download>Download CSV ↓</a>
+  <a href="https://github.com/sydrayyanasif/LocalMind/blob/main/benchmark.py">View Python code ↗</a></section>
+</article>
+<h2>What happens when evidence is missing?</h2>
+<p>None of the passages mentions parking. Ask about Harbor’s parking fee and both methods return the library’s late fee. Hybrid search returned a match for all six unsupported questions. A related passage can still leave a question unanswered.</p>
+<article>
+  <h2>Inspect the evidence</h2>
+  <label for="question">Choose one of the 30 questions</label>
+  <select id="question"></select>
+  <div id="example" aria-live="polite"></div>
+</article>
+<h2>How the experiment works</h2>
+<p>Each of 12 synthetic passages has a direct question and a paraphrase. Six extra questions ask for missing facts. The desktop Find evidence engine ranks the same passages with BM25 and its reranking rules, then with MiniLM added. Both runs use the same query order and return up to five passages.</p>
+<p>The scores count matches to hand-assigned passage IDs. These examples measure retrieval on a small test set. They do not measure answer quality, document parsing, citation accuracy or the separate browser demo.</p>
+<section><a href="https://github.com/sydrayyanasif/LocalMind#reproduce-the-benchmark">Reproduce this study ↗</a>
+<a href="benchmark.json">Passages and rankings ↗</a><a href="/">Portfolio ↗</a></section>
+<script>
+const $=id=>document.getElementById(id);
+function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function show({results,passages}){
+  const methods=['Keyword','Hybrid'];
+  const questions=results.filter(r=>r.method==='Keyword');
+  const metric=$('metric'),select=$('question');
+  function draw(){
+    const [group,k]=[['Paraphrase',3],['Paraphrase',1],['Direct',1],['All',3],['Absent',0]][metric.selectedIndex];
+    $('chart').replaceChildren();
+    for(const method of methods){
+      const rows=results.filter(r=>r.method===method&&(group==='All'?r.expected:r.group===group));
+      const count=rows.filter(r=>k?r.rank>0&&r.rank<=k:!r.retrieved).length;
+      const pct=count/rows.length*100;
+      const title=node('header',method==='Keyword'?'Keyword':'Hybrid · MiniLM');
+      title.append(node('b',count+' / '+rows.length+' · '+Number(pct.toFixed(1))+'%'));
+      const track=node('div',''),bar=node('i','');
+      track.className='track';bar.style.width=pct+'%';track.append(bar);$('chart').append(title,track);
+    }
+    $('metricNote').textContent=k?'A hit means the expected passage '+(k===1?'ranked first.':'appeared among the first three results.'):'This counts searches that returned nothing when the requested fact was absent. Higher is better.';
+  }
+  questions.forEach((r,i)=>select.add(new Option(r.group+' · '+r.question,i)));
+  function inspect(){
+    const r=questions[select.selectedIndex],panel=$('example');
+    panel.replaceChildren(node('h3',r.question),node('p',r.expected?'Expected '+r.expected+' · '+passages[r.expected]:'No passage contains this fact.'));
+    for(const item of results.filter(row=>row.question===r.question)){
+      const d=node('details','');
+      d.append(node('summary',item.method+' · '+(item.rank?'Expected passage at rank '+item.rank:item.retrieved?'No supporting match':'No results')));
+      for(const id of item.retrieved.split(' ').filter(Boolean)){
+        const line=node('p','');
+        line.append(node(id===r.expected?'mark':'b',id),' '+passages[id]);d.append(line);
+      }
+      if(!item.retrieved)d.append(node('p','No passages returned.'));
+      d.open=true;panel.append(d);
+    }
+  }
+  select.selectedIndex=1;select.onchange=inspect;metric.onchange=draw;draw();inspect();
+}
+fetch('benchmark.json').then(r=>r.json()).then(show).catch(()=>{
+  $('chart').textContent='Unable to load the chart. Download the CSV to inspect the results.';
+});
+</script>
+</body></html>

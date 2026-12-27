@@ -1,0 +1,498 @@
+{
+  "passages": {
+    "P01": "Harbor Library members may borrow books for 21 days.",
+    "P02": "Hill Library members may borrow books for 14 days.",
+    "P03": "Harbor Library charges a late fee of two dollars per day.",
+    "P04": "Hill Library opens its reading room at 10 am on weekdays.",
+    "P05": "Battery repairs are covered by the warranty for 18 months.",
+    "P06": "The screen repair warranty excludes accidental damage.",
+    "P07": "Refunds require the original receipt within 30 days of purchase.",
+    "P08": "Exchanges require unopened packaging and a valid order number.",
+    "P09": "The North depot shipped 450 orders against a target of 600.",
+    "P10": "The South depot shipped 132 orders against a target of 120.",
+    "P11": "Median processing delay fell from 40 seconds to 30 seconds.",
+    "P12": "The Helsinki expansion was proposed but never approved."
+  },
+  "results": [
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "How long may Harbor members borrow books?",
+      "expected": "P01",
+      "rank": 1,
+      "retrieved": "P01 P02 P03"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "When are novels due back at the seaside branch?",
+      "expected": "P01",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "How long may Hill Library members borrow books?",
+      "expected": "P02",
+      "rank": 1,
+      "retrieved": "P02 P01 P04 P03"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "What is the hillside branch's lending period?",
+      "expected": "P02",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "What late fee does Harbor charge?",
+      "expected": "P03",
+      "rank": 1,
+      "retrieved": "P03 P01"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "What does an overdue return cost at Harbor?",
+      "expected": "P03",
+      "rank": 2,
+      "retrieved": "P01 P03"
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "When does the Hill reading room open on weekdays?",
+      "expected": "P04",
+      "rank": 1,
+      "retrieved": "P04 P02"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "When can I start studying at Hill on Tuesday?",
+      "expected": "P04",
+      "rank": 2,
+      "retrieved": "P02 P04"
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "How many months does the battery warranty cover?",
+      "expected": "P05",
+      "rank": 1,
+      "retrieved": "P05 P06"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "How long is the power cell guaranteed?",
+      "expected": "P05",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "Does the screen warranty cover accidental damage?",
+      "expected": "P06",
+      "rank": 1,
+      "retrieved": "P06 P05"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "Is a dropped display eligible for a free fix?",
+      "expected": "P06",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "What receipt is required for refunds?",
+      "expected": "P07",
+      "rank": 1,
+      "retrieved": "P07"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "How do I get my money back after buying something?",
+      "expected": "P07",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "What packaging is required for exchanges?",
+      "expected": "P08",
+      "rank": 1,
+      "retrieved": "P08"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "Can I swap a product after breaking the seal?",
+      "expected": "P08",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "How many orders did the North depot ship?",
+      "expected": "P09",
+      "rank": 1,
+      "retrieved": "P09 P10"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "How many parcels left the northern warehouse?",
+      "expected": "P09",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "What was the South depot order target?",
+      "expected": "P10",
+      "rank": 1,
+      "retrieved": "P10 P09 P08"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "What was the southern warehouse delivery goal?",
+      "expected": "P10",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "How did median processing delay change?",
+      "expected": "P11",
+      "rank": 1,
+      "retrieved": "P11"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "Did the typical wait time improve?",
+      "expected": "P11",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Direct",
+      "question": "Was the Helsinki expansion approved?",
+      "expected": "P12",
+      "rank": 1,
+      "retrieved": "P12"
+    },
+    {
+      "method": "Keyword",
+      "group": "Paraphrase",
+      "question": "Did the new Finnish office get the green light?",
+      "expected": "P12",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "What is the Harbor parking fee?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P03 P01"
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "Does Hill offer free Wi-Fi?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P02 P04"
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "What is the battery replacement price?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P05"
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "Who handles refund complaints?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "What profit did the North depot earn?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P09 P10"
+    },
+    {
+      "method": "Keyword",
+      "group": "Absent",
+      "question": "How many employees work in Helsinki?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P12"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "How long may Harbor members borrow books?",
+      "expected": "P01",
+      "rank": 1,
+      "retrieved": "P01 P02 P03"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "When are novels due back at the seaside branch?",
+      "expected": "P01",
+      "rank": 1,
+      "retrieved": "P01 P02 P04 P03"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "How long may Hill Library members borrow books?",
+      "expected": "P02",
+      "rank": 1,
+      "retrieved": "P02 P01 P04 P03"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "What is the hillside branch's lending period?",
+      "expected": "P02",
+      "rank": 1,
+      "retrieved": "P02 P04"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "What late fee does Harbor charge?",
+      "expected": "P03",
+      "rank": 1,
+      "retrieved": "P03 P01"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "What does an overdue return cost at Harbor?",
+      "expected": "P03",
+      "rank": 1,
+      "retrieved": "P03 P01 P07"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "When does the Hill reading room open on weekdays?",
+      "expected": "P04",
+      "rank": 1,
+      "retrieved": "P04 P02 P01"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "When can I start studying at Hill on Tuesday?",
+      "expected": "P04",
+      "rank": 2,
+      "retrieved": "P02 P04 P01"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "How many months does the battery warranty cover?",
+      "expected": "P05",
+      "rank": 1,
+      "retrieved": "P05 P06"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "How long is the power cell guaranteed?",
+      "expected": "P05",
+      "rank": 1,
+      "retrieved": "P05"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "Does the screen warranty cover accidental damage?",
+      "expected": "P06",
+      "rank": 1,
+      "retrieved": "P06 P05"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "Is a dropped display eligible for a free fix?",
+      "expected": "P06",
+      "rank": 1,
+      "retrieved": "P06"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "What receipt is required for refunds?",
+      "expected": "P07",
+      "rank": 1,
+      "retrieved": "P07 P08"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "How do I get my money back after buying something?",
+      "expected": "P07",
+      "rank": 1,
+      "retrieved": "P07"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "What packaging is required for exchanges?",
+      "expected": "P08",
+      "rank": 1,
+      "retrieved": "P08"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "Can I swap a product after breaking the seal?",
+      "expected": "P08",
+      "rank": 0,
+      "retrieved": ""
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "How many orders did the North depot ship?",
+      "expected": "P09",
+      "rank": 1,
+      "retrieved": "P09 P10 P08"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "How many parcels left the northern warehouse?",
+      "expected": "P09",
+      "rank": 1,
+      "retrieved": "P09 P10"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "What was the South depot order target?",
+      "expected": "P10",
+      "rank": 1,
+      "retrieved": "P10 P09 P08"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "What was the southern warehouse delivery goal?",
+      "expected": "P10",
+      "rank": 2,
+      "retrieved": "P09 P10"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "How did median processing delay change?",
+      "expected": "P11",
+      "rank": 1,
+      "retrieved": "P11"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "Did the typical wait time improve?",
+      "expected": "P11",
+      "rank": 1,
+      "retrieved": "P11"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Direct",
+      "question": "Was the Helsinki expansion approved?",
+      "expected": "P12",
+      "rank": 1,
+      "retrieved": "P12"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Paraphrase",
+      "question": "Did the new Finnish office get the green light?",
+      "expected": "P12",
+      "rank": 1,
+      "retrieved": "P12"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "What is the Harbor parking fee?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P03 P01"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "Does Hill offer free Wi-Fi?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P02 P04"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "What is the battery replacement price?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P05"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "Who handles refund complaints?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P07"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "What profit did the North depot earn?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P09 P10"
+    },
+    {
+      "method": "Hybrid",
+      "group": "Absent",
+      "question": "How many employees work in Helsinki?",
+      "expected": "",
+      "rank": 0,
+      "retrieved": "P12"
+    }
+  ]
+}
