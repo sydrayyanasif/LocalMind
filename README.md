@@ -4,7 +4,7 @@
 
 [Try the demo](https://sydrayyanasif.github.io/LocalMind/) · [Desktop application and setup](https://github.com/sydrayyanasif/LocalMind/tree/main)
 
-This branch hosts a standalone browser edition of the LocalMind 2.0 workspace. Choose **Try two sample documents** to compare two fictional library policies, or open your own trusted files. The demo reads text PDFs (up to 150 pages), DOCX, PPTX, XLSX, TXT and Markdown. Each file can be up to 10 MB. Scans need OCR first.
+This branch hosts a standalone browser edition of the LocalMind 3.0 workspace. Choose **Try two sample documents** to compare two fictional library policies, or open your own trusted files. The demo reads text PDFs (up to 150 pages), DOCX, PPTX, XLSX, TXT and Markdown. Each file can be up to 10 MB. Scans need OCR first.
 
 All parsing, BM25 ranking, sentence extraction and chat history run in the current tab. Reloading clears the session. Summaries use sampled sentences. The desktop edition on main adds Ollama, optional Groq, embeddings and SQLite persistence.
 
