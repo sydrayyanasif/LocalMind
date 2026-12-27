@@ -50,7 +50,7 @@ def answer(question, rows, previous):
     switch = scope and not follow and re.fullmatch(r"(?:what about|how about|and) (.+)", q)
     if not (follow or switch or re.search(r"\b(target|actual|quota|goal|shortfall)\b", q)):
         return None
-    if re.search(r"\b(why|if|would|projected|forecast|cause|profit|average|sum|total|compare)\b", q):
+    if re.search(r"\b(why|if|projected|forecast|cause|profit|average|sum|total|compare)\b", q) or (re.search(r"\bwould\b", q) and not re.search(r"\bneed\b", q)):
         return None
     anchor = None
     matches = []
@@ -96,6 +96,7 @@ def aggregate(question, rows):
     """Calculate only over complete, uniquely keyed rows from one matching sheet."""
     q = question.casefold()
     total = bool(re.search(r"\b(total|sum|combined|altogether)\b", q))
+    ratio = total and bool(re.search(r"percent|%", q)) and bool(re.search(r"\b(target|goal|quota)\b", q))
     compare = bool(re.search(r"\b(which|compare|both|highest|lowest|better|more|less)\b", q)
                    and re.search(r"\b(targets?|goals?|quotas?)\b", q))
     if not (total or compare) or re.search(
@@ -113,7 +114,8 @@ def aggregate(question, rows):
             continue
         key = next(r.key for r in measures if r)
         named = [r for r in measures if r and re.search(r"(?<!\w)"+re.escape(r.name.casefold())+r"(?!\w)", q)]
-        if total and not re.search(r"\b"+re.escape(title.removesuffix("s"))+r"s?\b|\bactuals?\b", q):
+        singular = title[:-3] + "y" if title.endswith("ies") else title.removesuffix("s")
+        if total and not re.search(r"\b(?:"+re.escape(title)+"|"+re.escape(singular)+r")\b|\bactuals?\b", q):
             continue
         if not (named or re.search(r"\b"+re.escape(key)+r"s?\b|\b(all|both|combined|total|highest|lowest)\b", q)):
             continue
@@ -130,6 +132,13 @@ def aggregate(question, rows):
     if len(records) > 12 or ("both" in q and len(records) != 2):
         return dict(answer="Please specify the rows to include in this calculation.", hits=[])
     if total:
+        if ratio:
+            target = sum(r.target for r in records)
+            actual = sum(r.actual for r in records)
+            if not target:
+                return dict(answer="A combined percentage isn't defined for a zero target.", hits=[])
+            refs = " ".join(f"[{i}]" for i in range(1, len(records)+1))
+            return dict(answer=f"The combined actual is {fmt(actual)} against a target of {fmt(target)}, or {fmt(100*actual/target)}% ({fmt(actual)} / {fmt(target)} x 100). {refs}", hits=[r.hit for r in records], evidence_ids=list(range(1,len(records)+1)))
         field = "target" if re.search(r"\b(targets?|goals?|quotas?)\b", q) else "actual"
         amounts = [getattr(r, field) for r in records]
         parts = [f"{r.name} {fmt(value)} [{i}]" for i,(r,value) in enumerate(zip(records,amounts), 1)]

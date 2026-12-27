@@ -31,7 +31,7 @@ SCHEMA = {
 
 
 def selection_request(model, question, hits, prior, task=""):
-    data = dict(previous_questions=[t["q"][:240] for t in prior[-3:]],
+    data = dict(previous_questions=[t["q"][:200] for t in prior[-8:]],
                 passages=[dict(id=i, source=n, text=b) for i, (n,b) in enumerate(hits, 1)],
                 question=question)
     return dict(model=model, stream=False, format=SCHEMA,

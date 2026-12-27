@@ -3,6 +3,15 @@ from unittest.mock import patch
 import studio
 
 class HeaderTests(unittest.TestCase):
+    def test_specific_questions_in_summary_mode(self):
+        name = "resume.pdf"
+        rows = [(name + " / page 1", "ASHA RAO India | demo@example.org", studio.app.terms("ASHA RAO India")),
+                (name + " / PROFESSIONAL EXPERIENCE", "Engineer Jan 2022 - Dec 2022", studio.app.terms("Engineer"))]
+        with patch.dict(studio.docs, {name: (rows, [])}, clear=True):
+            self.assertEqual(studio.query(dict(names=[name], mode="summary", q="name?"))["answer"], "Asha Rao [1]")
+            self.assertEqual(studio.query(dict(names=[name], mode="summary", q="email"))["answer"], "demo@example.org [1]")
+            self.assertEqual(studio.effective_mode("summary", "Summarize the main points", [name]), "summary")
+
     @patch("studio.ollama",return_value={"response":"Asha Rao [1]"})
     def test_unlabelled_header(self,model):
         row=("profile.pdf / page 1","Asha Rao | Developer",studio.app.terms("Asha Rao Developer"))

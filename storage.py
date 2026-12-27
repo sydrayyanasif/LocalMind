@@ -93,7 +93,7 @@ class Store:
     def history(self, chat, recent=False):
         with self.connect() as db:
             sql = "SELECT payload FROM turns WHERE chat=? ORDER BY id "
-            sql += "DESC LIMIT 3" if recent else "ASC"
+            sql += "DESC LIMIT 100" if recent else "ASC"
             turns = [json.loads(row[0]) for row in db.execute(sql,(chat,))]
             return turns[::-1] if recent else turns
 

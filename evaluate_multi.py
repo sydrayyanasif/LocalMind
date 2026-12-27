@@ -56,7 +56,7 @@ CASES = [
 ]
 
 
-def evaluate(base, files, mode="mind"):
+def evaluate(base, files, mode="mind", cases=CASES):
     key = re.search("X-Session':'([^']+)'", urlopen(base+"workspace.js", timeout=10).read().decode())[1]
 
     def post(path, body, **headers):
@@ -67,7 +67,7 @@ def evaluate(base, files, mode="mind"):
         post("upload", f.read_bytes(), **{"X-Name": f.name})
     chat = None
     failures = []
-    for i, (names, q, required, sources) in enumerate(CASES, 1):
+    for i, (names, q, required, sources) in enumerate(cases, 1):
         payload = dict(q=q, mode=mode, names=names, chat=chat)
         event = json.loads(post("ask", json.dumps(payload).encode()).splitlines()[-1])
         turn, chat = event["done"], event["chat"]
@@ -79,7 +79,7 @@ def evaluate(base, files, mode="mind"):
         if not ok:
             failures.append(i)
         print(i, "PASS" if ok else "FAIL", answer[:300], sorted(cited), flush=True)
-    print(len(CASES)-len(failures), "passed out of", len(CASES))
+    print(len(cases)-len(failures), "passed out of", len(cases))
     if failures:
         raise SystemExit(f"Failed: {failures}")
 

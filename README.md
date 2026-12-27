@@ -1,6 +1,6 @@
 # LocalMind 3.0
 
-LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. Add Ollama for semantic retrieval and generated answers. No account or paid API is required.
+LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. It uses the LangChain Ollama integration for local embeddings and Ollama for generated answers. No account or paid API is required. Existing indexes use the same embedding model and do not need to be rebuilt.
 
 Local document research with Ollama. On Windows double-click Start.cmd. Both python app.py and python studio.py open the same browser workspace. Keep the console open. If the browser does not open, copy the local address from the console. Stop with Ctrl+C. The older Tk interface is available explicitly with python app.py --desktop.
 
@@ -43,7 +43,7 @@ The answer shows the model and total tokens when Groq reports usage. The optiona
 
 Chat with no files to brainstorm, practice an interview or plan a project. Select sources to include relevant passages. Local assistant uses Ollama only and can use general knowledge. Choose Ask sources for document-only answers.
 
-Type "Remember that I prefer short answers" and review the note before pressing Save. Open Memory to add, edit, disable or forget notes. Up to five notes are matched by word overlap with recency as a tie-breaker. The assistant also uses up to three recent assistant turns with the same source selection. Disabling memory stops note lookup. A previous message may still contain remembered details. Start a new chat to reset recent context.
+Type "Remember that I prefer short answers" and review the note before pressing Save. Open Memory to add, edit, disable or forget notes. Up to five notes are matched by word overlap with recency as a tie-breaker. Disabling memory stops note lookup. A previous message may still contain remembered details. Start a new chat to reset recent context.
 
 The assistant cannot run commands, control applications or access arbitrary files. Notes are stored unencrypted alongside chats. Delete notes and conversations separately.
 
@@ -51,9 +51,11 @@ The assistant cannot run commands, control applications or access arbitrary file
 
 Drop trusted PDFs, Word, PowerPoint or Excel files into the library. Select sources with the checkboxes. Ask uses BM25 and local embeddings, with keyword fallback for files over 400 passages or if embeddings are unavailable. Find evidence returns passages without generating answers. Compare two displays excerpts side by side. Summaries sample up to six passages, including at least one per selected source. Select up to six files per summary. Questions are limited to 1,500 characters. These modes do not exhaustively audit large documents. Check generated claims and citations. Scans need OCR. Excel uses cached values and assumes the first populated row holds headers.
 
-For document questions, the selected model picks passage IDs. LocalMind checks these IDs and quotes the source text. Summaries and comparisons are extractive. Unsupported questions can return a missing-evidence message or related excerpts. An excerpt can still be irrelevant or incomplete. Structured fields and calendar-month estimates are calculated locally. Ask can refer to the last three consecutive Ask turns with the same source selection. Start a new chat to reset context. Ranking combines keywords and semantic similarity with query coverage, phrase and number matches. Click a numbered citation to expand the extracted passage. Highlighted terms overlap the question or answer. They do not establish that the answer is correct.
+For document questions, the selected model picks passage IDs. LocalMind checks these IDs and quotes the source text. Summaries and comparisons are extractive. Unsupported questions can return a missing-evidence message or related excerpts. An excerpt can still be irrelevant or incomplete. Structured fields and calendar-month estimates are calculated locally. LocalMind loads up to 100 recent turns from the current chat. General conversation sends the eight most recent turns and up to four older questions that share words with the current question. Document evidence selection uses up to eight recent questions. Follow-ups remain scoped to the same mode and unchanged selection of sources. Start a new chat to reset context. Ranking combines keywords and semantic similarity with query coverage, phrase and number matches. Click a numbered citation to expand the extracted passage. Highlighted terms overlap the question or answer. They do not establish that the answer is correct.
 
 ## Persistence and privacy
+
+LocalMind maintains a local sqlite-vec index at `vectors.sqlite3` alongside the library database. It reuses existing embeddings and rebuilds the index when sources change. Removing a source removes its vector entries as well. If the vector index cannot be opened, LocalMind falls back to its existing local search. This index also contains extracted text and is unencrypted.
 
 Extracted passages, vectors and chat history are saved in an unencrypted SQLite database at %USERPROFILE%\Documents\LocalMindData\library.sqlite3 on Windows and ~/.localmind/library.sqlite3 on other systems. Choose another folder by setting LOCALMIND_DATA before launching. Avoid cloud-synced folders for private material. Use one running instance at a time. Keep this folder out of public repositories and shared archives. Documents uploaded to the previous session-only version need to be added again.
 

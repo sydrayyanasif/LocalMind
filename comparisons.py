@@ -73,7 +73,8 @@ def compare(question, rows, previous):
         hits = previous_evidence(previous, rows)
         items = [f for f in facts((n,b,None) for n,b in hits) if f.field == prior]
     else:
-        items = [f for f in facts(rows) if re.search(r"\b"+re.escape(f.field)+r"\b", q)]
+        items = [f for f in facts(rows) if re.search(r"\b"+re.escape(f.field)+r"\b", q)
+                 or (f.field == "response time" and re.search(r"\brespond(?:ed|s)?\b", q))]
         mentioned = {f.subject for f in items if re.search(r"(?<!\w)"+re.escape(f.subject)+r"(?!\w)", q)}
         if mentioned:
             items = [f for f in items if f.subject in mentioned]
@@ -117,6 +118,6 @@ def compare(question, rows, previous):
                 lines = [f"The difference is {amount(abs(delta), unit)}{work} [1] [2]."]
             else:
                 lines.append(f"{winner.hit[0].partition(' / ')[0]} lists the {direction} {field} "
-                             f"by {amount(abs(delta), unit)} [1] [2].")
+                             f"for {winner.subject.title()} by {amount(abs(delta), unit)} [1] [2].")
     return dict(answer=" ".join(lines), hits=[f.hit for f in items],
                 evidence_ids=list(range(1, len(items)+1)), comparison=field)

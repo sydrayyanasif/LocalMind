@@ -12,10 +12,12 @@ import groq_client
 import grounding
 import tabular
 import comparisons
+import qualification
 import resume_comparison
 import conversation
 
 docs = {}
+vector_index = None
 lock = threading.Lock()
 key = secrets.token_hex(24)
 url = "http://127.0.0.1:11434/api/"
@@ -25,7 +27,18 @@ def ollama(route, data):
         return json.load(r)
 
 def vectors(texts):
-    return [array("f",v) for v in ollama("embed",dict(model="all-minilm",input=texts,options={"num_gpu":0}))["embeddings"]]
+    try:
+        from langchain_ollama import OllamaEmbeddings
+    except ImportError:
+        # Existing installations can keep searching while dependencies are updated.
+        embeddings = ollama("embed", dict(model="all-minilm", input=texts, options={"num_gpu":0}))["embeddings"]
+    else:
+        model = OllamaEmbeddings(model="all-minilm", base_url="http://127.0.0.1:11434", num_gpu=0,
+                                 client_kwargs={"timeout": 150})
+        embeddings = model.embed_documents(texts)
+    if len(embeddings) != len(texts) or any(not v for v in embeddings):
+        raise ValueError("Embedding service returned an incomplete batch")
+    return [array("f", v) for v in embeddings]
 
 def upload(name, data):
     if Path(name).name != name or ":" in name or Path(name).suffix.lower() not in app.SUPPORTED:
@@ -170,6 +183,9 @@ def direct_followup(q, names, prior):
             return dict(answer="Which claim or figure should I check in the selected documents?", hits=[])
         if conversation.proof_request(q):
             return conversation.proof(q, last, rows)
+    result = qualification.answer(q, [r for name in names for r in docs[name][0]], last)
+    if result:
+        return result
     sheets = [name for name in names if name.lower().endswith((".xlsx", ".xls"))]
     if sheets:
         records = [row for n in sheets for row in docs[n][0]]
@@ -195,6 +211,20 @@ def source_scope(question, names):
     return explicit or names
 
 
+def relevant_history(question, prior):
+    """Keep recent turns and retrieve older user statements matching the question."""
+    recent = prior[-8:]
+    terms = {w for w in app.terms(question) if len(w) >= 4 and w not in {
+        "what", "which", "where", "when", "have", "does", "that", "this", "earlier", "mentioned", "remember", "project"}}
+    ranked = []
+    for i, turn in enumerate(prior[:-8]):
+        overlap = terms.intersection(app.terms(turn["q"]))
+        if overlap:
+            ranked.append((len(overlap), i, turn))
+    older = sorted(sorted(ranked, reverse=True)[:4], key=lambda item: item[1])
+    return [turn for _, _, turn in older] + recent
+
+
 def assistant(d, history, notes, notify):
     """Local-only chat. Previously selected files and cloud replies cannot cross scopes."""
     from datetime import date
@@ -204,6 +234,8 @@ def assistant(d, history, notes, notify):
         raise ValueError("Enter a question up to 1,500 characters long.")
     if any(n not in docs for n in names):
         raise ValueError("A source is no longer available. Refresh your library.")
+    if not q.endswith("?") and re.search(r"^(?:please\s+)?remember\b|\bplease\s+remember\b", q, re.I):
+        return dict(answer="I can use that in this conversation. To keep it as a saved memory, use Memory and save it there.", hits=[])
     names = source_scope(q, names)
     if names:
         q = repair_fields(q)
@@ -277,7 +309,7 @@ def assistant(d, history, notes, notify):
     ranked=sorted(notes,key=lambda n:len(words.intersection(app.terms(n["body"]))),reverse=True)
     chosen=ranked[:5]
     context=dict(today=date.today().isoformat(),saved_notes=[n["body"] for n in chosen],
-                 recent=[dict(user=t["q"][:300],assistant=t["answer"][:500]) for t in prior],
+                 recent=[dict(user=t["q"][:300],assistant=t["answer"][:180]) for t in relevant_history(q, prior)],
                  passages=[dict(id=i,source=n,text=b) for i,(n,b) in enumerate(hits,1)])
     request=dict(model=app.MODEL,stream=False,
         options=dict(num_gpu=0,num_ctx=4096,num_predict=600,temperature=0.2),
@@ -303,12 +335,24 @@ def assistant(d, history, notes, notify):
     return finalize(result) if hits else result
 
 
+def effective_mode(mode, question, names):
+    """Route explicit field questions to Ask while retaining genuine summaries."""
+    if mode != "summary" or any(n not in docs for n in names):
+        return mode
+    q = repair_fields(question.strip())
+    groups = [docs[n] for n in names]
+    if name_request(q) or field_answer(q, groups) is not None or contacts(q, groups) is not None:
+        return "ask"
+    return mode
+
+
 def query(d, history=(), notify=None):
     cloud = d.get("provider", "local") == "groq" and d["mode"] != "search"
     if cloud and (d.get("consent") is not True or d.get("model") not in groq_client.MODELS):
         raise ValueError("Confirm the Groq privacy notice and model first.")
     names = list(dict.fromkeys(d["names"]))
     mode,q = d["mode"],d["q"].strip()
+    mode = effective_mode(mode, q, names)
     if len(q)>1500:
         raise ValueError("Shorten your question to 1,500 characters or fewer.")
     if any(n not in docs for n in names):
@@ -361,12 +405,27 @@ def query(d, history=(), notify=None):
     if not overview and not person and any(v for _,v in groups):
         try:
             u = vectors([lookup])[0]
-            for rs,vs in groups:
-                for (n,b,_),v in zip(rs,vs):
-                    if len(u)!=len(v): continue
-                    score=sum(x*y for x,y in zip(u,v))
-                    if score>=0.30:
-                        semantic[n,b]=score
+            if vector_index is not None:
+                try:
+                    for name in names:
+                        if docs[name][1]:
+                            for label, body, score in vector_index.search(name, docs[name], u):
+                                if score >= 0.30:
+                                    semantic[label, body] = score
+                except Exception:
+                    logging.exception("Vector index unavailable; using existing embeddings")
+                    semantic.clear()
+                    for rs, vs in groups:
+                        for (n,b,_), v in zip(rs,vs):
+                            if len(u)==len(v):
+                                score=sum(x*y for x,y in zip(u,v))
+                                if score>=0.30: semantic[n,b]=score
+            else:
+                for rs,vs in groups:
+                    for (n,b,_),v in zip(rs,vs):
+                        if len(u)!=len(v): continue
+                        score=sum(x*y for x,y in zip(u,v))
+                        if score>=0.30: semantic[n,b]=score
         except Exception:
             logging.warning("Embedding unavailable")
     def rank(rs):
@@ -558,7 +617,14 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         docs.pop(name,None)
                         raise
+                    if vector_index is not None:
+                        try:
+                            vector_index.sync(name, docs[name])
+                        except Exception:
+                            logging.exception("Vector indexing failed; using existing embeddings")
                 elif self.path=="/remove":
+                    if vector_index is not None:
+                        vector_index.remove(payload["name"])
                     store.remove(payload["name"])
                     docs.pop(payload["name"],None)
                 elif self.path=="/forget":
@@ -566,6 +632,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(store.chats())
                 elif self.path=="/ask":
                     chat=chat or secrets.token_hex(16)
+                    payload["mode"] = effective_mode(payload["mode"], payload["q"], payload["names"])
                     versions, history = store.context(chat, payload["names"])
                     self.send_response(200)
                     self.send_header("Content-Type","application/x-ndjson")
@@ -607,6 +674,7 @@ def select_local_model():
 
 
 def main():
+    global vector_index
     select_local_model()
     # One owner for logging, with a console fallback for read-only directories.
     try:
@@ -623,6 +691,13 @@ def main():
         server.store = Store(location/"library.sqlite3")
         docs.clear()
         docs.update(server.store.load())
+        try:
+            from vector_store import VectorStore
+            vector_index = VectorStore(location/"vectors.sqlite3")
+            vector_index.reconcile(docs)
+        except Exception:
+            vector_index = None
+            logging.exception("Vector index initialization failed; using existing embeddings")
         server.address="127.0.0.1:"+str(server.server_port)
         link="http://"+server.address+"/"
         print("LocalMind is running at",link,flush=True)
