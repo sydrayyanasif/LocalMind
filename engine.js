@@ -2,7 +2,7 @@
 // No uploads or durable storage. The library belongs to this page instance.
 const library = new Map(),
   sessions = new Map();
-let sequence = 0;
+let sequence = 0, uploadSequence = 0;
 const stop = new Set(
   "what is are it this thia in these those how have can the an for a of about who where do did does has and or to why when from on file document pdf documents my please tell me i contents show explain".split(
     " ",
@@ -47,7 +47,8 @@ function respond(q, mode, names, history) {
     throw Error("Select exactly two files for comparison.");
   if (mode === "summary" && names.length > 6)
     throw Error("Select up to six documents for a summary.");
-  const result = { q, mode, names, hits: [], answer: "" };
+  const versions = names.map(name => library.get(name).uploadId);
+  const result = { q, mode, names, versions, hits: [], answer: "" };
   if (/^(hi|hello|hey)[.!\s]*$/i.test(q)) {
     result.answer =
       "Hi! Ask about a topic in your files or select Summarize for an overview.";
@@ -60,7 +61,8 @@ function respond(q, mode, names, history) {
   if (
     mode === "ask" &&
     last?.mode === "ask" &&
-    last.names.join("\n") === names.join("\n") &&
+    last.versions?.length === versions.length &&
+    versions.every((id, i) => last.versions[i] === id) &&
     /\b(that|they|it|more|also|their)\b/i.test(q)
   )
     query += " " + last.q;
@@ -118,6 +120,7 @@ async function api(path, data = {}, file) {
     const rows = await readDocument(file);
     if (!rows.length)
       throw Error("No text found. Scanned files need OCR first.");
+    Object.defineProperty(rows, "uploadId", {value: ++uploadSequence});
     library.set(file.name, rows);
   }
   return [...library].map(([name, rows]) => ({
