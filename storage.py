@@ -3,11 +3,17 @@ import hashlib
 import json
 import sqlite3
 import time
+import sys
+import math
 from array import array
 from pathlib import Path
 from contextlib import contextmanager
 import app
 
+
+# Increment revision when the configured model weights or preprocessing change.
+EMBEDDING = {"model": "all-minilm", "revision": 1, "dimension": 384,
+             "normalization": "provider", "format": f"float32-{sys.byteorder}-v1"}
 
 class Store:
     def __init__(self, path):
@@ -25,6 +31,8 @@ class Store:
               created INTEGER NOT NULL, payload TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,id);
             """)
+            if "metadata" not in {r[1] for r in db.execute("PRAGMA table_info(sources)")}:
+                db.execute("ALTER TABLE sources ADD COLUMN metadata TEXT")
 
     @contextmanager
     def connect(self):
@@ -38,10 +46,13 @@ class Store:
 
     def add(self, name, rows, vectors):
         passages = json.dumps([(label, body) for label, body, _ in rows], ensure_ascii=False)
+        if vectors and (len(vectors) != len(rows) or any(len(v) != EMBEDDING["dimension"] for v in vectors)):
+            vectors = []
         data = b"".join(v.tobytes() for v in vectors)
+        meta = json.dumps(dict(EMBEDDING, count=len(rows)), sort_keys=True) if data else None
         with self.connect() as db:
             try:
-                db.execute("INSERT INTO sources VALUES(?,?,?)", (name, passages, data))
+                db.execute("INSERT INTO sources(name,passages,vectors,metadata) VALUES(?,?,?,?)", (name, passages, data, meta))
             except sqlite3.IntegrityError:
                 raise ValueError("This file is already saved. Refresh the library.") from None
 
@@ -50,15 +61,20 @@ class Store:
     def load(self):
         sources = {}
         with self.connect() as db:
-            for name, passages, data in db.execute("SELECT * FROM sources ORDER BY rowid"):
+            for name, passages, data, meta in db.execute("SELECT name, passages, vectors, metadata FROM sources ORDER BY rowid"):
                 rows = []
                 for label, body in json.loads(passages):
                     counts = app.terms(body)
                     if name.lower().endswith((".xlsx", ".xls")):
                         counts.update(app.terms(label.partition(" / ")[2].rpartition(" row ")[0]))
                     rows.append((label, body, counts))
-                width = len(data) // len(rows)
-                vectors = [array("f", data[i:i+width]) for i in range(0,len(data),width)] if width else []
+                width = EMBEDDING["dimension"] * 4
+                expected = json.dumps(dict(EMBEDDING, count=len(rows)), sort_keys=True)
+                vectors = []
+                if meta == expected and isinstance(data, bytes) and len(data) == len(rows)*width:
+                    vectors = [array("f", data[i:i+width]) for i in range(0,len(data),width)]
+                    if any(not math.isfinite(value) for vector in vectors for value in vector):
+                        vectors = []
                 sources[name] = rows, vectors
                 self.versions[name] = hashlib.sha256(passages.encode()).hexdigest()
         return sources

@@ -12,6 +12,19 @@ Both methods ranked the expected passage first for all 12 direct questions. On p
 
 ## Desktop application
 
+The desktop cache now records the embedding model, application-managed revision, dimension, normalization policy, byte order and passage count. Existing libraries keep their text and history. Missing metadata, incompatible vectors and malformed lengths fall back to keyword search. Retain your originals. To restore hybrid search, remove and reimport affected documents with the local model running. Increment the revision in storage.py when replacing weights or preprocessing under the same model name.
+
+### Offline abstention diagnostic
+
+Run `python evaluate_abstention.py` without a model server. In the saved study the keyword and hybrid methods abstained on 1/6 and 0/6 absent queries respectively. The separate diagnostic calibrates a lexical coverage gate on two synthetic scenes and measures it on four disjoint scenes with near matches and contradictory statements. A contradiction requires retrieving both source passages.
+
+| Diagnostic | Complete source coverage | No-answer accuracy | Relevant sources among returned passages on answerable questions |
+| --- | --- | --- | --- |
+| Keyword baseline | 4/4 | 0/4 | 6/8 |
+| 75% coverage gate | 1/4 | 4/4 | 1/2 |
+
+The gate rejects too many supported questions to enable by default. This measures retrieved source IDs. It does not verify generated claims or estimate generalization. The browser demo uses a separate in-memory lexical engine with per-upload follow-up isolation.
+
 LocalMind is an MIT-licensed desktop research tool. Search documents locally with Python and a browser. It uses the LangChain Ollama integration for local embeddings and Ollama for generated answers. No account or paid API is required. Existing indexes use the same embedding model and do not need to be rebuilt.
 
 Local document research with Ollama. On Windows double-click Start.cmd. Both python app.py and python studio.py open the same browser workspace. Keep the console open. If the browser does not open, copy the local address from the console. Stop with Ctrl+C. The older Tk interface is available explicitly with python app.py --desktop.

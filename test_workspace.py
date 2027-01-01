@@ -18,7 +18,7 @@ class WorkspaceTests(unittest.TestCase):
             store = Store(path)
             name = "Report.xlsx"
             rows = [(name+" / 2025 row 2","City: Delhi | Revenue: 75",{})]
-            vec = [array("f",[.5,.75])]
+            vec = [array("f",[.5,.75]*192)]
             store.add(name,rows,vec)
             store.save("one",dict(q="Revenue?",answer="75",hits=[rows[0][:2]]))
             store = Store(path)
